@@ -1,0 +1,75 @@
+import { NavLink, Link } from 'react-router-dom'
+import { Home, CalendarDays, CheckSquare, Star, Menu, Search, Bell } from 'lucide-react'
+import { useStore } from '../data/store.jsx'
+
+export const MENU = [
+  { naar: '/', label: 'Start', icoon: Home },
+  { naar: '/kalender', label: 'Kalender', icoon: CalendarDays },
+  { naar: '/taken', label: 'Taken', icoon: CheckSquare },
+  { naar: '/functie', label: 'Functie', icoon: Star },
+  { naar: '/meer', label: 'Meer', icoon: Menu },
+]
+
+function Kop() {
+  const { club } = useStore()
+  return (
+    <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-white px-5 py-3">
+      <span className="flex size-9 items-center justify-center rounded-[10px] bg-club text-sm font-bold text-white" aria-hidden="true">{club.kort}</span>
+      <div className="min-w-0 flex-1">
+        <div className="text-base font-semibold">{club.naam}</div>
+        <div className="text-xs text-muted">Werkjaar {club.werkjaar}</div>
+      </div>
+      <Link to="/zoeken" aria-label="Zoeken" className="flex size-11 items-center justify-center rounded-[10px] border border-line text-ink">
+        <Search size={18} aria-hidden="true" />
+      </Link>
+      <Link to="/taken" aria-label="Meldingen" className="flex size-11 items-center justify-center rounded-[10px] border border-line text-ink">
+        <Bell size={18} aria-hidden="true" />
+      </Link>
+    </header>
+  )
+}
+
+function OnderMenu() {
+  return (
+    <nav aria-label="Hoofdmenu" className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-line bg-white px-2 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] lg:hidden">
+      {MENU.map(({ naar, label, icoon: I }) => (
+        <NavLink key={naar} to={naar} end={naar === '/'}
+          className={({ isActive }) => `flex min-w-15 flex-col items-center gap-0.5 py-1 text-[11px] font-semibold no-underline ${isActive ? 'text-club' : 'text-muted'}`}>
+          {({ isActive }) => (<>
+            <span className={`flex h-7 w-10 items-center justify-center rounded-full ${isActive ? 'bg-club-soft' : ''}`}><I size={18} aria-hidden="true" /></span>
+            {label}
+          </>)}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+function ZijMenu() {
+  return (
+    <nav aria-label="Hoofdmenu" className="hidden w-56 shrink-0 flex-col gap-1 p-4 lg:flex">
+      {MENU.map(({ naar, label, icoon: I }) => (
+        <NavLink key={naar} to={naar} end={naar === '/'}
+          className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium no-underline ${isActive ? 'bg-club-soft text-club' : 'text-ink hover:bg-zinc-100'}`}>
+          <I size={18} aria-hidden="true" />{label}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+export default function Layout({ children }) {
+  return (
+    <div className="min-h-full">
+      <div className="bg-amber-50 px-5 py-2 text-center text-xs text-amber-900">
+        Nieuwe versie in opbouw, met voorbeeldgegevens. De echte app blijft gewoon werken.
+      </div>
+      <Kop />
+      <div className="mx-auto flex max-w-5xl">
+        <ZijMenu />
+        <main className="min-w-0 flex-1 px-5 pt-4 pb-28 lg:pb-10">{children}</main>
+      </div>
+      <OnderMenu />
+    </div>
+  )
+}

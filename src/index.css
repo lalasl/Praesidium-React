@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("/instrument-sans.woff") format("woff");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* Ontwerptokens: één plek voor kleuren en letters.
+   De clubkleur (--color-club) kan later per club ingesteld worden. */
+@theme {
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --color-club: #8b1e3f;
+  --color-club-soft: #f8eef1;
+  --color-ink: #18181b;
+  --color-muted: #71717a;
+  --color-line: #e4e4e7;
+  --color-ground: #fafafa;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible { outline: 2px solid var(--color-club); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
