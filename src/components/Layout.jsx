@@ -12,7 +12,7 @@ export const MENU = [
 ]
 
 function Melding() {
-  const { echt, status, aanmelden, kopieNodig, bewaren } = useStore()
+  const { echt, status, aanmelden, kopieNodig, bewaren, mappenNodig } = useStore()
   const nieuw = useNieuweVersie()
   const basis = 'flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-5 py-2 text-center text-[13px]'
   if (nieuw && !bewaren) return (
@@ -29,6 +29,12 @@ function Melding() {
     </div>
   )
   if (bewaren) return <div className={`${basis} bg-zinc-100 text-zinc-700`} role="status">Bewaren in je testkopie…</div>
+  if (mappenNodig) return (
+    <div className={`${basis} bg-amber-50 text-amber-900`}>
+      <span>Nog één stap voor je testkopie: duid de mappen aan.</span>
+      <Link to="/meer" className="inline-flex min-h-9 items-center font-semibold text-amber-900 underline underline-offset-2">Naar de stap</Link>
+    </div>
+  )
   if (kopieNodig) return (
     <div className={`${basis} bg-amber-50 text-amber-900`}>
       <span>Aangemeld. Maak nog een testkopie van je club om verder te gaan.</span>

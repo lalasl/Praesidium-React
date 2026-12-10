@@ -9,3 +9,7 @@ export const SCOPE = [
   'openid',
   'email',
 ].join(' ')
+
+// Voor het keuzevenster van Google Drive (Google Picker). Ook openbaar, zelfde Google-project als de huidige app.
+export const API_KEY = 'AIzaSyAacCz3eq-vy0vMLcceFmNoUWsOTpenOcs'
+export const APP_ID = '965258565656'

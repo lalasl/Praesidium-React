@@ -5,11 +5,29 @@ import { useStore } from '../data/store.jsx'
 import { Kaart, Titel, Knop, Avatar } from '../components/ui.jsx'
 
 export default function Meer() {
-  const { leden, herbegin, echt, ik, email, kopie, kopieNodig, maakTestkopie, vernieuwKopie, aanmelden, afmelden, herlaad, status } = useStore()
+  const { leden, herbegin, echt, ik, email, kopie, kopieNodig, maakTestkopie, vernieuwKopie, aanmelden, afmelden, herlaad, status, mappenNodig, mappenAanduiden, tochMaken, stopMappen } = useStore()
   const [keuze, setKeuze] = useState('')
   return (
     <div className="flex flex-col gap-4">
       <Titel>Meer</Titel>
+
+      {mappenNodig && (
+        <section className="flex flex-col items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+          <h2 className="m-0 text-base font-semibold">Nog één stap voor je testkopie</h2>
+          <p className="m-0 text-[15px]">Om de mappen exact na te maken, moet de app weten hoe deze mappen heten en waar ze staan. Google laat dat pas toe als je ze zelf aanduidt:</p>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[15px]">
+            {mappenNodig.plan.onbekend.map((o) => (
+              <li key={o.id} className="flex items-center gap-2"><Folder size={16} aria-hidden="true" />{o.uitleg}</li>
+            ))}
+          </ul>
+          <p className="m-0 text-[13px] text-muted">Er opent een venster van Google Drive. Duid daar al deze mappen aan (je kan er meerdere tegelijk kiezen) en tik op „Selecteren”. Zoek je een map, gebruik dan het zoekveld bovenaan. De app krijgt enkel leesrecht; schrijven naar de echte mappen blijft geweigerd.</p>
+          <div className="flex flex-wrap gap-2">
+            <Knop onClick={mappenAanduiden} disabled={status.bezig}>Mappen aanduiden</Knop>
+            <Knop soort="rand" onClick={tochMaken} disabled={status.bezig}>Toch maken zonder deze mappen</Knop>
+            <Knop soort="rand" onClick={stopMappen} disabled={status.bezig}>Stoppen</Knop>
+          </div>
+        </section>
+      )}
 
       <Kaart className="flex flex-col items-start gap-3 p-4">
         <h2 className="m-0 text-base font-semibold">Je account</h2>

@@ -1,5 +1,6 @@
 import { gebruiker, mijnClubs, leesTabs, leesInstellingen, bewaarInstellingen, sta, verbied, vergeetToegang } from './api.js'
-import { maakKopie as bouwKopie } from './testkopie.js'
+import { verken, bouw } from './testkopie.js'
+import { kiesMappen } from './kiezer.js'
 import * as K from './kaart.js'
 
 // Deze versie werkt NOOIT met de spreadsheets van de huidige app. Ze werkt met een testkopie
@@ -14,8 +15,18 @@ export async function voorbereiden() {
   return { email: String(ik.email || '').toLowerCase(), kopie: cfg.kopie || null, clubs }
 }
 
-export async function maakKopie(club, oud, voortgang) {
-  const kopie = await bouwKopie(club, oud, voortgang)
+// Bekijkt de mappen van de club. Geeft het plan terug; plan.onbekend = mappen die je nog moet aanduiden.
+export const verkenKopie = (club, voortgang) => verken(club, voortgang)
+
+// Laat je de onbekende mappen aanduiden in het keuzevenster van Google, en bekijkt daarna opnieuw.
+export async function duidMappenAan(plan, voortgang) {
+  const n = plan.onbekend.length
+  await kiesMappen({ start: plan.start, titel: n > 1 ? `Duid ${n} mappen aan` : 'Duid de map aan' })
+  return verken(plan.club, voortgang)
+}
+
+export async function bouwKopie(plan, oud, voortgang) {
+  const kopie = await bouw(plan, oud, voortgang)
   await bewaarInstellingen({ kopie })
   return kopie
 }

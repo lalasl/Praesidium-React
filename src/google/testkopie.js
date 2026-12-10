@@ -38,9 +38,8 @@ async function keten(startId, info) {
   return L
 }
 
-export async function maakKopie(club, oud, voortgang = () => {}) {
-  const naamClub = club.name || 'Club'
-  const dag = new Date().toLocaleDateString('nl-BE')
+// Stap 1: verkennen (enkel lezen). Geeft een plan terug, met de mappen die de app niet mag zien.
+export async function verken(club, voortgang = () => {}) {
   verbied([club.gid, club.pgid])
 
   // 1. Lezen: welke bestanden en mappen horen bij deze club?
@@ -119,6 +118,25 @@ export async function maakKopie(club, oud, voortgang = () => {}) {
     if (!k.ouder && p && knopen.has(p)) k.ouder = p
   }
   verbied([...knopen.keys(), ...info.keys()])
+
+
+  // Mappen die de app niet mag zien: beschreven via wat erin staat.
+  const onbekend = [...knopen].filter(([, k]) => !k.zeker).map(([id]) => {
+    const kind = boek.parents?.[0] === id ? boek.name : prae?.parents?.[0] === id ? prae.name
+      : [...knopen].find(([, k]) => k.ouder === id && k.zeker)?.[1].naam || ''
+    return { id, uitleg: kind ? `de map waarin „${kind}” staat` : 'een map zonder gekende naam' }
+  })
+  // Een map met een gekend ID maar die zelf niet nagemaakt wordt (bv. de bovenliggende map), helpt om te starten in het keuzevenster.
+  const start = gemeen ? (info.get(gemeen)?.parents?.[0] || gemeen) : (prae?.parents?.[0] || boek.parents?.[0] || '')
+  return { club, boek, prae, pgidBron, inst, instRij, bst, onderdelen, kop, knopen, onbekend, start }
+}
+
+// Stap 2: bouwen (testmap, mappen, kopieën, koppelingen omzetten).
+export async function bouw(plan, oud, voortgang = () => {}) {
+  const { club, boek, prae, pgidBron, inst, instRij, bst, onderdelen, kop, knopen } = plan
+  const naamClub = club.name || 'Club'
+  const dag = new Date().toLocaleDateString('nl-BE')
+  verbied([club.gid, club.pgid, pgidBron, ...knopen.keys()])
 
   // 2. Maken: de testmap en de mappenstructuur
   voortgang('Mappen maken in je Drive…')

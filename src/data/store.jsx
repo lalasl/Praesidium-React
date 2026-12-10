@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import * as demo from './demo.js'
 import { haalToken, afmelden as gAfmelden, heeftToken } from '../google/auth.js'
-import { voorbereiden, maakKopie, laadKopie } from '../google/laden.js'
+import { voorbereiden, verkenKopie, duidMappenAan, bouwKopie, laadKopie } from '../google/laden.js'
 import * as S from '../google/schrijven.js'
 
 // Alles wat deze app in de browser bewaart, krijgt het voorvoegsel "pr2:".
@@ -54,35 +54,60 @@ export function StoreProvider({ children }) {
     }
   }, [])
 
+  // Een testkopie maken gaat in stappen: eerst de mappen bekijken. Zijn er mappen die de app niet
+  // mag zien, dan vraagt het scherm Meer om ze aan te duiden (mappenNodig). Daarna bouwen.
+  const [mappenNodig, setMappenNodig] = useState(null) // { plan, oud, email }
+  const toon = (tekst) => setStatus({ bezig: true, fout: '', tekst })
+  const klaar = () => setStatus({ bezig: false, fout: '', tekst: '' })
+  const fout = (e) => setStatus({ bezig: false, fout: e.message || String(e), tekst: '' })
+
+  const bouwEnLaad = useCallback(async (plan, oud, email) => {
+    const kopie = await bouwKopie(plan, oud, toon)
+    setMappenNodig(null)
+    setKopieNodig(null)
+    setData(await laadKopie(kopie, email))
+    klaar()
+  }, [])
+
+  const start = useCallback(async (club, oud, email) => {
+    toon('De mappen van je club bekijken…')
+    const plan = await verkenKopie(club, toon)
+    if (plan.onbekend.length) { setMappenNodig({ plan, oud, email }); klaar(); return }
+    await bouwEnLaad(plan, oud, email)
+  }, [bouwEnLaad])
+
   const maakTestkopie = useCallback(async (gid) => {
     const clubs = kopieNodig?.clubs || []
     const club = clubs.find((c) => c.gid === gid) || clubs[0]
     if (!club) return setStatus({ bezig: false, fout: 'Er is geen club gevonden bij dit Google-account. Open eerst één keer de huidige app met dit account.', tekst: '' })
-    setStatus({ bezig: true, fout: '', tekst: 'Testkopie maken in je Drive…' })
-    try {
-      const kopie = await maakKopie(club, null, (tekst) => setStatus({ bezig: true, fout: '', tekst }))
-      setKopieNodig(null)
-      setData(await laadKopie(kopie, kopieNodig.email))
-      setStatus({ bezig: false, fout: '', tekst: '' })
-    } catch (e) {
-      setStatus({ bezig: false, fout: e.message || String(e), tekst: '' })
-    }
-  }, [kopieNodig])
+    try { await start(club, null, kopieNodig.email) } catch (e) { fout(e) }
+  }, [kopieNodig, start])
 
   const vernieuwKopie = useCallback(async () => {
     if (data.modus !== 'echt') return
-    setStatus({ bezig: true, fout: '', tekst: 'Nieuwe testkopie maken…' })
     try {
+      toon('De mappen van je club bekijken…')
       const v = await voorbereiden()
       const club = v.clubs.find((c) => c.gid === data.kopie.bron)
       if (!club) throw new Error('De oorspronkelijke club is niet meer gevonden.')
-      const kopie = await maakKopie(club, data.kopie, (tekst) => setStatus({ bezig: true, fout: '', tekst }))
-      setData(await laadKopie(kopie, v.email))
-      setStatus({ bezig: false, fout: '', tekst: '' })
-    } catch (e) {
-      setStatus({ bezig: false, fout: e.message || String(e), tekst: '' })
-    }
-  }, [data])
+      await start(club, data.kopie, v.email)
+    } catch (e) { fout(e) }
+  }, [data, start])
+
+  const mappenAanduiden = useCallback(async () => {
+    if (!mappenNodig) return
+    try {
+      const plan = await duidMappenAan(mappenNodig.plan, toon)
+      setMappenNodig({ ...mappenNodig, plan })
+      if (!plan.onbekend.length) await bouwEnLaad(plan, mappenNodig.oud, mappenNodig.email)
+      else klaar()
+    } catch (e) { fout(e) }
+  }, [mappenNodig, bouwEnLaad])
+
+  const tochMaken = useCallback(async () => {
+    if (!mappenNodig) return
+    try { await bouwEnLaad(mappenNodig.plan, mappenNodig.oud, mappenNodig.email) } catch (e) { fout(e) }
+  }, [mappenNodig, bouwEnLaad])
 
   // Nog aangemeld in dit tabblad? Dan meteen de echte gegevens laden.
   useEffect(() => { if (heeftToken()) laad(false) }, [laad])
@@ -141,10 +166,14 @@ export function StoreProvider({ children }) {
     kopieNodig,
     maakTestkopie,
     vernieuwKopie,
+    mappenNodig,
+    mappenAanduiden,
+    tochMaken,
+    stopMappen: () => setMappenNodig(null),
     echt: data.modus === 'echt',
     aanmelden: () => laad(true),
     herlaad: () => laad(false),
-    afmelden: () => { gAfmelden(); setKopieNodig(null); setData(laadDemo()) },
+    afmelden: () => { gAfmelden(); setKopieNodig(null); setMappenNodig(null); setData(laadDemo()) },
     bewaren: bewaren > 0,
     net,
     zetKlaar,
