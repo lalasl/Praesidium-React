@@ -10,6 +10,25 @@ export const MENU = [
   { naar: '/meer', label: 'Meer', icoon: Menu },
 ]
 
+function Melding() {
+  const { echt, status, aanmelden } = useStore()
+  const basis = 'flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-5 py-2 text-center text-[13px]'
+  if (status.bezig) return <div className={`${basis} bg-zinc-100 text-zinc-700`} role="status">Gegevens van je club laden…</div>
+  if (status.fout) return (
+    <div className={`${basis} bg-red-50 text-red-900`} role="alert">
+      <span>{status.fout}</span>
+      <button onClick={aanmelden} className="min-h-9 font-semibold underline underline-offset-2">Opnieuw aanmelden</button>
+    </div>
+  )
+  if (echt) return <div className={`${basis} bg-amber-50 text-amber-900`}>Nieuwe versie in opbouw. Je ziet je echte gegevens; aanpassen doe je voorlopig in de huidige app.</div>
+  return (
+    <div className={`${basis} bg-amber-50 text-amber-900`}>
+      <span>Je ziet voorbeeldgegevens.</span>
+      <button onClick={aanmelden} className="min-h-9 font-semibold underline underline-offset-2">Aanmelden met Google</button>
+    </div>
+  )
+}
+
 function Kop() {
   const { club } = useStore()
   return (
@@ -59,11 +78,11 @@ function ZijMenu() {
 }
 
 export default function Layout({ children }) {
+  const { club } = useStore()
+  const kleur = /^#[0-9a-f]{6}$/i.test(club?.kleur || '') ? { '--color-club': club.kleur } : undefined
   return (
-    <div className="min-h-full">
-      <div className="bg-amber-50 px-5 py-2 text-center text-xs text-amber-900">
-        Nieuwe versie in opbouw, met voorbeeldgegevens. De echte app blijft gewoon werken.
-      </div>
+    <div className="min-h-full" style={kleur}>
+      <Melding />
       <Kop />
       <div className="mx-auto flex max-w-5xl">
         <ZijMenu />

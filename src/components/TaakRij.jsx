@@ -5,7 +5,8 @@ import { useStore, isKlaar, mijnDeelKlaar, isVanMij } from '../data/store.jsx'
 import { kort, dagenTot } from '../data/datum.js'
 
 export function wieTekst(t, ik) {
-  const namen = t.wie.map((n) => (n === ik ? 'jij' : n))
+  if (t.iedereen) return 'Iedereen'
+  const namen = t.wie.map((n) => (n.toLowerCase() === String(ik).toLowerCase() ? 'jij' : n))
   const tekst = namen.length > 1 ? namen.slice(0, -1).join(', ') + ' en ' + namen.at(-1) : namen[0] || 'Nog niemand'
   return tekst[0].toUpperCase() + tekst.slice(1)
 }
@@ -13,7 +14,7 @@ export function wieTekst(t, ik) {
 // Eén taak in een lijst. Afvinken gebeurt in de rij zelf; daarna verschijnt
 // "Ongedaan maken" op dezelfde plek, zonder pop-up.
 export default function TaakRij({ t }) {
-  const { ik, zetKlaar } = useStore()
+  const { ik, zetKlaar, echt } = useStore()
   const [net, setNet] = useState(false)
   useEffect(() => {
     if (!net) return
@@ -42,7 +43,7 @@ export default function TaakRij({ t }) {
 
   return (
     <div className="flex min-h-15 items-center gap-3 border-b border-zinc-100 px-4 py-2.5 last:border-b-0">
-      {mijn ? (
+      {mijn && !echt ? (
         <button onClick={vink} aria-label={aan ? `${t.titel}: niet klaar` : `${t.titel}: afvinken`} aria-pressed={aan}
           className={`flex size-6 shrink-0 items-center justify-center rounded-md border-[1.5px] ${aan ? 'border-club bg-club text-white' : 'border-zinc-400 bg-white'}`}>
           {aan && <Check size={14} strokeWidth={3} aria-hidden="true" />}

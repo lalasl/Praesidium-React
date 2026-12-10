@@ -9,13 +9,13 @@ import { kort, tijdstip } from '../data/datum.js'
 // of met de terugknop van je gsm.
 export default function Taak() {
   const { id } = useParams()
-  const { ik, taken, activiteiten, leden, zetKlaar, voegOpmerkingToe } = useStore()
+  const { ik, taken, activiteiten, leden, zetKlaar, voegOpmerkingToe, echt } = useStore()
   const [tekst, setTekst] = useState('')
   const t = taken.find((x) => x.id === id)
   if (!t) return <div><Terug naar="/taken">Taken</Terug><p>Deze taak bestaat niet (meer).</p></div>
 
   const act = activiteiten.find((a) => a.id === t.activiteit)
-  const functie = (n) => leden.find((l) => l.naam === n)?.functie
+  const functie = (n) => leden.find((l) => l.naam.toLowerCase() === n.toLowerCase())?.functie
   const verstuur = (e) => {
     e.preventDefault()
     if (!tekst.trim()) return
@@ -39,14 +39,14 @@ export default function Taak() {
       <Kaart className="overflow-hidden">
         {t.wie.map((n) => {
           const klaar = t.klaar.includes(n)
-          const ikZelf = n === ik
+          const ikZelf = n.toLowerCase() === String(ik).toLowerCase()
           return (
             <div key={n} className={`flex min-h-15 items-center gap-3 border-b border-zinc-100 px-4 py-2 last:border-b-0 ${ikZelf && klaar ? 'bg-green-50' : ''}`}>
               <Avatar naam={n} actief={ikZelf} />
               <span className="flex-1 text-[15px]">
                 {ikZelf ? 'Jij' : n} {functie(n) && <span className="text-[13px] text-muted">{functie(n)}</span>}
               </span>
-              {ikZelf ? (
+              {ikZelf && !echt ? (
                 <button onClick={() => zetKlaar(t.id, ik, !klaar)}
                   className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ${klaar ? 'text-green-900 underline underline-offset-2' : 'bg-club text-white'}`}>
                   {klaar ? 'Ongedaan maken' : (<><Check size={16} aria-hidden="true" />Klaar</>)}
@@ -68,7 +68,7 @@ export default function Taak() {
             <div className="text-sm leading-relaxed">{o.tekst}</div>
           </div>
         ))}
-        <form onSubmit={verstuur} className="flex gap-2">
+        {echt ? <p className="m-0 text-[13px] text-muted">Reageren en afvinken doe je voorlopig nog in de huidige app.</p> : <form onSubmit={verstuur} className="flex gap-2">
           <label className="flex-1">
             <span className="sr-only">Opmerking schrijven</span>
             <input value={tekst} onChange={(e) => setTekst(e.target.value)} placeholder="Schrijf een opmerking"
@@ -77,7 +77,7 @@ export default function Taak() {
           <button type="submit" aria-label="Versturen" className="flex size-11 items-center justify-center rounded-[10px] bg-club text-white">
             <SendHorizontal size={18} aria-hidden="true" />
           </button>
-        </form>
+        </form>}
       </section>
     </div>
   )

@@ -60,10 +60,10 @@ export default function Start() {
         </Kaart>
       </div>
 
-      <Kaart className="p-4">
+      {kas && kas.length > 1 && <Kaart className="p-4">
         <KopTussen rechts={<span className="text-[13px] font-semibold text-green-700">+ {eur(kas.at(-1) - kas[0])}</span>}>Kas de voorbije weken</KopTussen>
         <Kasgrafiek waarden={kas} />
-      </Kaart>
+      </Kaart>}
     </div>
   )
 }

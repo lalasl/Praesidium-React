@@ -1,0 +1,97 @@
+// Zet rijen uit de spreadsheets om naar gewone objecten. Werkt op kolomnamen, niet op posities,
+// zodat extra kolommen of een andere volgorde niets breken.
+
+export function rijen(waarden) {
+  const [kop, ...rest] = waarden || []
+  if (!kop) return []
+  const K = kop.map((k) => String(k || '').trim())
+  return rest
+    .filter((r) => r && r.some((c) => c !== '' && c != null))
+    .map((r) => Object.fromEntries(K.map((k, i) => [k, r[i] ?? ''])))
+}
+
+const tekst = (v) => String(v ?? '').replace(/^'/, '').trim()
+const waar = (v) => v === true || /^(ja|true|waar|1|x)$/i.test(tekst(v))
+
+// Datum als JJJJ-MM-DD, uit tekst, Belgische notatie of een getal van Sheets.
+export function datum(v) {
+  if (v === '' || v == null) return ''
+  if (typeof v === 'number') {
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000)
+    return d.toISOString().slice(0, 10)
+  }
+  const s = tekst(v)
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/)
+  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
+  return ''
+}
+
+const namen = (v) => tekst(v).split(/\s*,\s*/).filter(Boolean)
+const levend = (r) => !waar(r['Verwijderd']) && !waar(r['Testmodus'])
+
+export function activiteiten(w) {
+  return rijen(w).filter(levend).map((r) => ({
+    id: tekst(r['Activiteit-ID']),
+    titel: tekst(r['Titel']),
+    datum: datum(r['Datum']),
+    tot: datum(r['Tot en met']),
+    uur: tekst(r['Uur']),
+    plaats: tekst(r['Plaats']),
+    enkelPraesidium: waar(r['Alleen praesidium']),
+  })).filter((a) => a.id && a.datum).sort((a, b) => a.datum.localeCompare(b.datum))
+}
+
+export function taken(w, opm = []) {
+  const O = rijen(opm).filter(levend)
+  return rijen(w).filter(levend).map((r) => {
+    const id = tekst(r['Taak-ID'])
+    const wie = /^iedereen$/i.test(tekst(r['Wie'])) ? [] : namen(r['Wie'])
+    const allesKlaar = waar(r['Klaar'])
+    return {
+      id,
+      titel: tekst(r['Taak']),
+      wie,
+      iedereen: /^iedereen$/i.test(tekst(r['Wie'])),
+      deadline: datum(r['Deadline']),
+      activiteit: tekst(r['Activiteit-ID']) || null,
+      functie: tekst(r['Onderdeel']),
+      door: tekst(r['Door']),
+      klaar: allesKlaar ? wie.slice() : namen(r['Klaar door']),
+      afgerond: allesKlaar,
+      opmerkingen: O.filter((o) => tekst(o['Taak-ID']) === id).map((o) => ({
+        door: tekst(o['Door']), tijd: tekst(o['Tijdstip']).slice(0, 16), tekst: tekst(o['Opmerking']),
+      })).sort((a, b) => a.tijd.localeCompare(b.tijd)),
+    }
+  }).filter((t) => t.id && t.titel)
+}
+
+export function functies(w) {
+  return rijen(w).filter((r) => /^ja$/i.test(tekst(r['Actief'])) || waar(r['Actief'])).map((r) => ({
+    k: tekst(r['Sleutel']),
+    titel: tekst(r['Functie']),
+    wie: tekst(r['Verantwoordelijke']),
+    helpers: namen(r['Helpers']),
+    rest: tekst(r['Praesidium']) || 'K',
+    uitleg: tekst(r['Omschrijving']),
+  }))
+}
+
+export function liederen(w) {
+  return rijen(w).filter(levend).map((r) => ({
+    id: tekst(r['Lied-ID']),
+    titel: tekst(r['Titel']),
+    pagina: tekst(r['Nummer']),
+    nieuw: tekst(r['Nummer nieuwe codex']),
+  })).filter((l) => l.titel)
+}
+
+export function gebruikers(w) {
+  return rijen(w).map((r) => ({
+    naam: tekst(r['Gebruikersnaam']),
+    rol: tekst(r['Rol']),
+    status: tekst(r['Status']),
+    email: tekst(r['E-mail']).toLowerCase(),
+  })).filter((u) => u.naam)
+}
