@@ -39,6 +39,10 @@ export async function laadKopie(kopie, email) {
     naam: u.naam,
     functie: functies.filter((f) => f.wie.toLowerCase() === u.naam.toLowerCase()).map((f) => f.titel).join(', ') || u.rol,
   }))
+  // "Iedereen" = alle actieve leden van het praesidium; zo kan ieder zijn eigen deel afvinken.
+  const alleNamen = leden.map((l) => l.naam)
+  const taken = K.taken(pr['Taken'], pr['Taakopmerkingen']).map((t) =>
+    t.iedereen ? { ...t, wie: alleNamen.slice(), klaar: t.afgerond ? alleNamen.slice() : t.klaar } : t)
   const naam = kopie.naam
   return {
     modus: 'echt',
@@ -47,7 +51,7 @@ export async function laadKopie(kopie, email) {
     ik: mij.naam,
     email,
     activiteiten: K.activiteiten(pr['Activiteiten']),
-    taken: K.taken(pr['Taken'], pr['Taakopmerkingen']),
+    taken,
     functies,
     leden,
     liederen: K.liederen(pr['Liederen']),

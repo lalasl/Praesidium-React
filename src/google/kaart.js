@@ -28,6 +28,14 @@ export function datum(v) {
   return ''
 }
 
+// Tijdstip in de spreadsheet staat in UTC (eindigt op Z). Toon het in de eigen tijdzone.
+export function lokaal(v) {
+  const s = tekst(v)
+  const d = /(Z|[+-]\d\d:?\d\d)$/.test(s) ? new Date(s) : null
+  if (!d || isNaN(d)) return s.slice(0, 16)
+  return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16)
+}
+
 const namen = (v) => tekst(v).split(/\s*,\s*/).filter(Boolean)
 const levend = (r) => !waar(r['Verwijderd']) && !waar(r['Testmodus'])
 
@@ -61,7 +69,8 @@ export function taken(w, opm = []) {
       klaar: allesKlaar ? wie.slice() : namen(r['Klaar door']),
       afgerond: allesKlaar,
       opmerkingen: O.filter((o) => tekst(o['Taak-ID']) === id).map((o) => ({
-        door: tekst(o['Door']), tijd: tekst(o['Tijdstip']).slice(0, 16), tekst: tekst(o['Opmerking']),
+        id: tekst(o['Opmerking-ID']),
+        door: tekst(o['Door']), tijd: lokaal(o['Tijdstip']), tekst: tekst(o['Opmerking']),
       })).sort((a, b) => a.tijd.localeCompare(b.tijd)),
     }
   }).filter((t) => t.id && t.titel)

@@ -77,3 +77,54 @@ export const naarPrullenbak = (id) =>
   vraag(`https://www.googleapis.com/drive/v3/files/${id}`, {
     method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }),
   }).catch(() => null)
+
+// ---------- schrijven naar een spreadsheet ----------
+// Enkel gebruikt voor de testkopie (zie schrijven.js). Alles gaat als gewone tekst (RAW):
+// Sheets rekent niets uit van wat iemand typt.
+const blad = (tab, a1) => encodeURIComponent(`'${String(tab).replace(/'/g, "''")}'!${a1}`)
+
+export function kolom(i) {
+  let s = ''
+  for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s
+  return s
+}
+
+export async function tabbladen(id) {
+  const m = await vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}?fields=sheets.properties.title`)
+  return (m.sheets || []).map((s) => s.properties.title)
+}
+
+export async function leesBlad(id, tab) {
+  const r = await vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${blad(tab, 'A1:AZ')}?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`)
+  return r.values || []
+}
+
+// cellen = [{ tab, cel: 'B7', waarde }]
+export function schrijfCellen(id, cellen) {
+  return vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values:batchUpdate`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      valueInputOption: 'RAW',
+      data: cellen.map((c) => ({ range: `'${String(c.tab).replace(/'/g, "''")}'!${c.cel}`, values: [[c.waarde]] })),
+    }),
+  })
+}
+
+export function voegRijToe(id, tab, rij) {
+  return vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${blad(tab, 'A1')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: [rij] }),
+  })
+}
+
+export async function maakTab(id, tab, kop) {
+  await vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}:batchUpdate`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requests: [{ addSheet: { properties: { title: tab, gridProperties: { frozenRowCount: 1 } } } }] }),
+  })
+  await vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${blad(tab, 'A1')}?valueInputOption=RAW`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: [kop] }),
+  })
+}
+
+// Gegevens over één bestand in Drive (bv. in welke map het staat).
+export const vraagDrive = (id, velden) => vraag(`https://www.googleapis.com/drive/v3/files/${id}?fields=${encodeURIComponent(velden)}`)

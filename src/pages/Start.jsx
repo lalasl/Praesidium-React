@@ -17,9 +17,10 @@ function Kasgrafiek({ waarden }) {
 }
 
 export default function Start() {
-  const { ik, taken, activiteiten, kas } = useStore()
+  const { ik, taken, activiteiten, kas, net } = useStore()
   const volgende = activiteiten.filter((a) => a.datum >= vandaag())[0]
   const mijnOpen = taken.filter((t) => isVanMij(t, ik) && !isKlaar(t))
+  const mijnRijen = taken.filter((t) => (isVanMij(t, ik) && !isKlaar(t)) || (isVanMij(t, ik) && net.includes(t.id)))
   const teLaat = mijnOpen.filter((t) => t.deadline < vandaag())
   const vanAnderen = taken.filter((t) => !isVanMij(t, ik) && !isKlaar(t))
   const todoBijVolgende = volgende ? taken.filter((t) => t.activiteit === volgende.id && !isKlaar(t)).length : 0
@@ -55,7 +56,7 @@ export default function Start() {
           <Label>Van anderen {vanAnderen.length}</Label>
         </div>
         <Kaart className="overflow-hidden">
-          {mijnOpen.length ? mijnOpen.slice(0, 5).map((t) => <TaakRij key={t.id} t={t} />)
+          {mijnRijen.length ? mijnRijen.slice(0, 5).map((t) => <TaakRij key={t.id} t={t} />)
             : <p className="m-0 p-4 text-[15px] text-muted">Je hebt geen open taken.</p>}
         </Kaart>
       </div>

@@ -11,7 +11,7 @@ export const MENU = [
 ]
 
 function Melding() {
-  const { echt, status, aanmelden, kopieNodig } = useStore()
+  const { echt, status, aanmelden, kopieNodig, bewaren } = useStore()
   const basis = 'flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-5 py-2 text-center text-[13px]'
   if (status.bezig) return <div className={`${basis} bg-zinc-100 text-zinc-700`} role="status">{status.tekst || 'Even geduld…'}</div>
   if (status.fout) return (
@@ -20,6 +20,7 @@ function Melding() {
       <button onClick={aanmelden} className="min-h-9 font-semibold underline underline-offset-2">Opnieuw aanmelden</button>
     </div>
   )
+  if (bewaren) return <div className={`${basis} bg-zinc-100 text-zinc-700`} role="status">Bewaren in je testkopie…</div>
   if (kopieNodig) return (
     <div className={`${basis} bg-amber-50 text-amber-900`}>
       <span>Aangemeld. Maak nog een testkopie van je club om verder te gaan.</span>

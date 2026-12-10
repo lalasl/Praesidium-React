@@ -10,7 +10,7 @@ Nieuwe versie van de Praesidium-app, gebouwd met React. Ze draait naast de huidi
 ## Stappenplan
 
 1. Basis: menu, startscherm, taken, zoeken, kalender, met voorbeeldgegevens. **(klaar)**
-2. Inloggen met Google en dezelfde gegevens lezen als de huidige app. **(lezen klaar, schrijven volgt)**
+2. Inloggen met Google, een testkopie maken en lezen. Schrijven naar de testkopie: taken afvinken en opmerkingen **(klaar)**, de rest volgt per scherm.
 3. Schermen één voor één overzetten, per functie.
 4. Offline werken en installeren als app.
 5. Overschakelen zodra alles werkt; de oude app blijft als reserve.

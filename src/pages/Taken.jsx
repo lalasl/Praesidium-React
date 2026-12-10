@@ -12,7 +12,7 @@ const FILTERS = [
 ]
 
 export default function Taken() {
-  const { ik, taken } = useStore()
+  const { ik, taken, net } = useStore()
   const [f, setF] = useState('mijn')
   const sel = {
     mijn: (t) => isVanMij(t, ik) && !isKlaar(t),
@@ -20,7 +20,9 @@ export default function Taken() {
     anderen: (t) => !isVanMij(t, ik) && !isKlaar(t),
     klaar: (t) => isKlaar(t),
   }
-  const L = taken.filter(sel[f]).sort((a, b) => a.deadline.localeCompare(b.deadline))
+  // Net afgevinkt? Dan blijft de taak even staan zodat je het kan ongedaan maken.
+  const blijft = { mijn: (t) => isVanMij(t, ik), laat: (t) => t.deadline < vandaag() }
+  const L = taken.filter((t) => sel[f](t) || (net.includes(t.id) && blijft[f]?.(t))).sort((a, b) => a.deadline.localeCompare(b.deadline))
 
   return (
     <div className="flex flex-col gap-4">

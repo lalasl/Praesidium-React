@@ -9,7 +9,7 @@ import { kort, tijdstip } from '../data/datum.js'
 // of met de terugknop van je gsm.
 export default function Taak() {
   const { id } = useParams()
-  const { ik, taken, activiteiten, leden, zetKlaar, voegOpmerkingToe, echt } = useStore()
+  const { ik, taken, activiteiten, leden, zetKlaar, voegOpmerkingToe, zetOpmerkingWeg } = useStore()
   const [tekst, setTekst] = useState('')
   const t = taken.find((x) => x.id === id)
   if (!t) return <div><Terug naar="/taken">Taken</Terug><p>Deze taak bestaat niet (meer).</p></div>
@@ -46,7 +46,7 @@ export default function Taak() {
               <span className="flex-1 text-[15px]">
                 {ikZelf ? 'Jij' : n} {functie(n) && <span className="text-[13px] text-muted">{functie(n)}</span>}
               </span>
-              {ikZelf && !echt ? (
+              {ikZelf ? (
                 <button onClick={() => zetKlaar(t.id, ik, !klaar)}
                   className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ${klaar ? 'text-green-900 underline underline-offset-2' : 'bg-club text-white'}`}>
                   {klaar ? 'Ongedaan maken' : (<><Check size={16} aria-hidden="true" />Klaar</>)}
@@ -62,13 +62,25 @@ export default function Taak() {
       <section className="flex flex-col gap-2.5">
         <KopTussen>Opmerkingen</KopTussen>
         {t.opmerkingen.length === 0 && <p className="m-0 text-[15px] text-muted">Nog geen opmerkingen.</p>}
-        {t.opmerkingen.map((o, i) => (
-          <div key={i} className="rounded-xl border border-line bg-white px-3 py-2.5">
-            <div className="mb-0.5 text-xs text-muted">{o.door === ik ? 'Jij' : o.door}, {tijdstip(o.tijd)}</div>
-            <div className="text-sm leading-relaxed">{o.tekst}</div>
+        {t.opmerkingen.map((o, i) => o.weg ? (
+          <div key={o.id || i} className="flex items-center gap-3 rounded-xl border border-line bg-zinc-50 px-3 py-2" role="status">
+            <span className="flex-1 text-sm text-muted">Opmerking weggehaald.</span>
+            <button onClick={() => zetOpmerkingWeg(t.id, o.id, false)}
+              className="min-h-11 text-sm font-semibold text-ink underline underline-offset-2">Ongedaan maken</button>
+          </div>
+        ) : (
+          <div key={o.id || i} className="rounded-xl border border-line bg-white px-3 py-2.5">
+            <div className="mb-0.5 flex items-center gap-2 text-xs text-muted">
+              <span className="flex-1">{o.door === ik ? 'Jij' : o.door}, {tijdstip(o.tijd)}</span>
+              {o.door === ik && o.id && !String(o.id).startsWith('nieuw-') && (
+                <button onClick={() => zetOpmerkingWeg(t.id, o.id, true)}
+                  className="-my-2 min-h-11 px-1 text-xs font-semibold text-muted underline underline-offset-2">Weghalen</button>
+              )}
+            </div>
+            <div className="whitespace-pre-wrap text-sm leading-relaxed">{o.tekst}</div>
           </div>
         ))}
-        {echt ? <p className="m-0 text-[13px] text-muted">Reageren en afvinken doe je voorlopig nog in de huidige app.</p> : <form onSubmit={verstuur} className="flex gap-2">
+        <form onSubmit={verstuur} className="flex gap-2">
           <label className="flex-1">
             <span className="sr-only">Opmerking schrijven</span>
             <input value={tekst} onChange={(e) => setTekst(e.target.value)} placeholder="Schrijf een opmerking"
@@ -77,7 +89,7 @@ export default function Taak() {
           <button type="submit" aria-label="Versturen" className="flex size-11 items-center justify-center rounded-[10px] bg-club text-white">
             <SendHorizontal size={18} aria-hidden="true" />
           </button>
-        </form>}
+        </form>
       </section>
     </div>
   )
