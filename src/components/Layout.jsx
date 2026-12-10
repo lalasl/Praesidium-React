@@ -18,28 +18,28 @@ function Melding() {
   if (nieuw && !bewaren) return (
     <div className={`${basis} bg-blue-50 text-blue-900`} role="status">
       <span>Er staat een nieuwere versie van de app online ({versieNaam(nieuw)}).</span>
-      <button onClick={() => window.location.reload()} className="min-h-9 font-semibold underline underline-offset-2">Nieuwste versie laden</button>
+      <button onClick={() => window.location.reload()} className="inline-flex min-h-9 items-center font-semibold underline underline-offset-2">Nieuwste versie laden</button>
     </div>
   )
   if (status.bezig) return <div className={`${basis} bg-zinc-100 text-zinc-700`} role="status">{status.tekst || 'Even geduld…'}</div>
   if (status.fout) return (
     <div className={`${basis} bg-red-50 text-red-900`} role="alert">
       <span>{status.fout}</span>
-      <button onClick={aanmelden} className="min-h-9 font-semibold underline underline-offset-2">Opnieuw aanmelden</button>
+      <button onClick={aanmelden} className="inline-flex min-h-9 items-center font-semibold underline underline-offset-2">Opnieuw aanmelden</button>
     </div>
   )
   if (bewaren) return <div className={`${basis} bg-zinc-100 text-zinc-700`} role="status">Bewaren in je testkopie…</div>
   if (kopieNodig) return (
     <div className={`${basis} bg-amber-50 text-amber-900`}>
       <span>Aangemeld. Maak nog een testkopie van je club om verder te gaan.</span>
-      <Link to="/meer" className="min-h-9 font-semibold text-amber-900 underline underline-offset-2">Testkopie maken</Link>
+      <Link to="/meer" className="inline-flex min-h-9 items-center font-semibold text-amber-900 underline underline-offset-2">Testkopie maken</Link>
     </div>
   )
   if (echt) return <div className={`${basis} bg-amber-50 text-amber-900`}>Nieuwe versie in opbouw. Je werkt met een testkopie in je eigen Drive; de echte gegevens blijven onaangeroerd.</div>
   return (
     <div className={`${basis} bg-amber-50 text-amber-900`}>
       <span>Je ziet voorbeeldgegevens.</span>
-      <button onClick={aanmelden} className="min-h-9 font-semibold underline underline-offset-2">Aanmelden met Google</button>
+      <button onClick={aanmelden} className="inline-flex min-h-9 items-center font-semibold underline underline-offset-2">Aanmelden met Google</button>
     </div>
   )
 }
