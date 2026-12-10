@@ -177,6 +177,73 @@ export function StoreProvider({ children }) {
     bewaar(() => S.zetTaakWeg(kopie, id, weg), () => wijzigTaak(id, (t) => ({ ...t, weg: !weg })), weg ? 'Verwijderen' : 'Terugzetten')
   }
 
+  // ---------- activiteiten ----------
+  const wijzigAct = (id, fn) => setData((d) => ({ ...d, activiteiten: d.activiteiten.map((a) => (a.id === id ? fn(a) : a)) }))
+  const nieuwId = () => (crypto.randomUUID ? crypto.randomUUID() : 'd' + Date.now() + Math.random().toString(36).slice(2, 7))
+
+  // v = { titel, datum, uur, tot, plaats }. Geeft het ID terug.
+  const bewaarActiviteit = (id, v) => {
+    if (!id) {
+      const a = { id: nieuwId(), titel: v.titel, datum: v.datum, uur: v.uur, tot: v.tot, plaats: v.plaats, notitie: '', door: data.ik, enkelPraesidium: false }
+      setData((d) => ({ ...d, activiteiten: [...d.activiteiten, a].sort((x, y) => x.datum.localeCompare(y.datum)) }))
+      if (data.modus === 'echt') {
+        const kopie = data.kopie, ik = data.ik
+        bewaar(() => S.nieuweActiviteit(kopie, { ...v, id: a.id }, ik),
+          () => setData((d) => ({ ...d, activiteiten: d.activiteiten.filter((x) => x.id !== a.id) })), 'De nieuwe activiteit')
+      }
+      return a.id
+    }
+    const oud = data.activiteiten.find((a) => a.id === id)
+    if (!oud) return id
+    wijzigAct(id, (a) => ({ ...a, ...v }))
+    if (data.modus === 'echt') {
+      const kopie = data.kopie
+      bewaar(() => S.pasActiviteitAan(kopie, id, v), () => wijzigAct(id, () => oud), 'De aanpassing')
+    }
+    return id
+  }
+
+  // Verwijderen samen met de taken ervan (zoals de huidige app); terugzetten zet dezelfde taken terug.
+  const verwijderActiviteit = (id, weg) => {
+    const T = weg ? data.taken.filter((t) => t.activiteit === id && !t.weg).map((t) => t.id)
+      : data.taken.filter((t) => t.wegMet === id).map((t) => t.id)
+    wijzigAct(id, (a) => ({ ...a, weg }))
+    setData((d) => ({ ...d, taken: d.taken.map((t) => (T.includes(t.id) ? { ...t, weg, wegMet: weg ? id : undefined } : t)) }))
+    if (data.modus !== 'echt') return
+    const kopie = data.kopie
+    bewaar(() => S.zetActiviteitWeg(kopie, id, T, weg), () => {
+      wijzigAct(id, (a) => ({ ...a, weg: !weg }))
+      setData((d) => ({ ...d, taken: d.taken.map((t) => (T.includes(t.id) ? { ...t, weg: !weg, wegMet: !weg ? id : undefined } : t)) }))
+    }, weg ? 'Verwijderen' : 'Terugzetten')
+  }
+
+  // Taken van de vorige gelijkaardige activiteit overnemen. Geeft de nieuwe ID's terug (voor "Ongedaan maken").
+  const neemTakenOver = (actId, vorigeId) => {
+    const a = data.activiteiten.find((x) => x.id === actId), v = data.activiteiten.find((x) => x.id === vorigeId)
+    if (!a || !v) return []
+    const sh = a.datum && v.datum ? Math.round((Date.parse(a.datum + 'T12:00:00Z') - Date.parse(v.datum + 'T12:00:00Z')) / 864e5) : 0
+    const schuif = (d) => { if (!d || !sh) return ''; const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + sh); return x.toISOString().slice(0, 10) }
+    const nieuw = data.taken.filter((t) => t.activiteit === vorigeId && !t.weg).map((t) => ({
+      id: nieuwId(), titel: t.titel, wie: t.wie.slice(), iedereen: t.iedereen, deadline: schuif(t.deadline), activiteit: actId,
+      functie: '', door: data.ik, notitie: t.notitie || '', klaar: [], afgerond: false, opmerkingen: [],
+    }))
+    setData((d) => ({ ...d, taken: [...d.taken, ...nieuw] }))
+    if (data.modus === 'echt') {
+      const kopie = data.kopie, ik = data.ik, ids = nieuw.map((t) => t.id)
+      bewaar(() => S.nieuweTaken(kopie, a, nieuw, ik),
+        () => setData((d) => ({ ...d, taken: d.taken.filter((t) => !ids.includes(t.id)) })), 'Taken overnemen')
+    }
+    return nieuw.map((t) => t.id)
+  }
+
+  const takenWeg = (ids) => {
+    setData((d) => ({ ...d, taken: d.taken.map((t) => (ids.includes(t.id) ? { ...t, weg: true } : t)) }))
+    if (data.modus !== 'echt') return
+    const kopie = data.kopie
+    bewaar(() => S.zetTakenWeg(kopie, ids, true),
+      () => setData((d) => ({ ...d, taken: d.taken.map((t) => (ids.includes(t.id) ? { ...t, weg: false } : t)) })), 'Ongedaan maken')
+  }
+
   const voegOpmerkingToe = (id, tekst) => {
     const taak = data.taken.find((t) => t.id === id)
     if (!taak) return
@@ -205,6 +272,12 @@ export function StoreProvider({ children }) {
     // Verwijderde taken verdwijnen uit alle lijsten; de taakpagina ziet ze nog (voor "Ongedaan maken").
     taken: data.taken.filter((t) => !t.weg),
     alleTaken: data.taken,
+    activiteiten: data.activiteiten.filter((a) => !a.weg),
+    alleActiviteiten: data.activiteiten,
+    bewaarActiviteit,
+    verwijderActiviteit,
+    neemTakenOver,
+    takenWeg,
     bewaarTaak,
     verwijderTaak,
     status,
@@ -252,6 +325,18 @@ export function magAanpassen(t, d) {
   if (!f) return false
   if (zelfde(f.wie, d.ik) || f.helpers.some((h) => zelfde(h, d.ik))) return true
   return f.rest === 'M'
+}
+
+// Een activiteit aanpassen of verwijderen: wie ze toevoegde, de praeses en de vice-praeses.
+export const magActiviteit = (a, d) => !!a && (isBaas(d) || (!!a.door && zelfde(a.door, d.ik)))
+
+// Vorige activiteit met (bijna) dezelfde naam die taken had (zelfde eerste woord), zoals de huidige app.
+export function vorigeMetTaken(a, d) {
+  const sleutel = (t) => String(t || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim().split(' ')[0]
+  const k = sleutel(a.titel)
+  if (!k) return null
+  return d.activiteiten.filter((x) => x.id !== a.id && x.datum && x.datum < (a.datum || '9') && sleutel(x.titel) === k
+    && d.taken.some((t) => t.activiteit === x.id)).pop() || null
 }
 
 export const isVanMij = (t, ik) => !!t.iedereen || t.wie.some((n) => n.toLowerCase() === String(ik).toLowerCase())

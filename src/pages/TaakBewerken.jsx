@@ -13,13 +13,13 @@ const zelfde = (a, b) => String(a || '').toLowerCase() === String(b || '').toLow
 
 export default function TaakBewerken() {
   const store = useStore()
-  const { alleTaken, activiteiten, functies, leden, namen, bewaarTaak } = store
+  const { alleTaken, alleActiviteiten: activiteiten, functies, leden, namen, bewaarTaak } = store
   const { id } = useParams()
   const [zoek] = useSearchParams()
   const naar = useNavigate()
   const t = id ? alleTaken.find((x) => x.id === id) : null
   const act = activiteiten.find((a) => a.id === (t ? t.activiteit : zoek.get('activiteit'))) || null
-  const terug = t ? `/taken/${t.id}` : '/kalender'
+  const terug = t ? `/taken/${t.id}` : act ? `/kalender/${encodeURIComponent(act.id)}` : '/kalender'
   const baas = isBaas(store)
   const N = namen || leden.map((l) => l.naam)
 
@@ -58,7 +58,7 @@ export default function TaakBewerken() {
   return (
     <form onSubmit={bewaar} className="flex flex-col gap-4">
       <div>
-        <Terug naar={terug}>{t ? 'Terug' : 'Kalender'}</Terug>
+        <Terug naar={terug}>{t ? 'Terug' : act ? act.titel : 'Kalender'}</Terug>
         <Titel sub={act ? `Voor ${act.titel}${act.datum ? ', ' + kort(act.datum) : ''}` : undefined}>{t ? 'Taak aanpassen' : 'Nieuwe taak'}</Titel>
       </div>
 

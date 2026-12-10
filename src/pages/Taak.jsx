@@ -43,7 +43,7 @@ export default function Taak() {
         <div className="mt-2 flex items-start gap-3">
           <div className="flex-1">
             <h1 className="m-0 text-2xl font-semibold tracking-tight">{t.titel}</h1>
-            <p className="m-0 mt-1 text-[13px] text-muted">{act ? `Voor ${act.titel}` : ''}{act && t.deadline ? ', ' : ''}{t.deadline ? `vóór ${kort(t.deadline)}` : ''}</p>
+            <p className="m-0 mt-1 text-[13px] text-muted">{act ? <>Voor <Link to={`/kalender/${encodeURIComponent(act.id)}`} className="text-muted underline underline-offset-2">{act.titel}</Link></> : ''}{act && t.deadline ? ', ' : ''}{t.deadline ? `vóór ${kort(t.deadline)}` : ''}</p>
             {t.notitie && <p className="m-0 mt-1 text-[13px] text-zinc-700">{t.notitie}</p>}
             {mag && (
               <Link to={`/taken/${t.id}/aanpassen`} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-club no-underline">

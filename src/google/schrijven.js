@@ -171,3 +171,80 @@ export async function zetTaakWeg(kopie, taakId, weg) {
   const r = await zoekRij(id, 'Taken', 'Taak-ID', taakId, ['Verwijderd', 'Tijdstip'])
   await schrijfCellen(id, [...r.nieuw, r.cel('Verwijderd', weg ? 'ja' : ''), r.cel('Tijdstip', new Date().toISOString())])
 }
+
+// ---------- activiteiten ----------
+const KOP_ACT = ['Activiteit-ID', 'Agenda-ID', 'Datum', 'Titel', 'Plaats', 'Notitie', 'Door', 'Tijdstip', 'Verwijderd', 'Uur', 'Tot en met', 'Alleen praesidium', 'Testmodus', 'Inschrijvingen', 'Max. plaatsen', 'Inschrijven tot', 'Prijs', 'Foto’s']
+
+// Voegt rijen toe onderaan een tabblad, kolommen op naam. Ontbrekende kolommen komen achteraan in de kop.
+async function voegToeOpNaam(id, tab, standaardKop, rijen) {
+  const w = await leesBlad(id, tab)
+  const kop = (w[0] || []).map((k) => String(k ?? '').trim())
+  if (!kop.includes(standaardKop[0])) throw new Error(`Het tabblad ${tab} heeft niet de verwachte kolommen.`)
+  const extra = standaardKop.filter((k) => !kop.includes(k))
+  if (extra.length) {
+    await schrijfCellen(id, extra.map((k, i) => ({ tab, cel: kolom(kop.length + i) + '1', waarde: k })))
+    kop.push(...extra)
+  }
+  for (const r of rijen) await voegRijToe(id, tab, kop.map((k) => r[k] ?? ''))
+}
+
+// Zet "Verwijderd" (en Tijdstip) voor meerdere rijen in één keer.
+async function zetVerwijderd(id, tab, sleutelKolom, ids, weg) {
+  if (!ids.length) return
+  const w = await leesBlad(id, tab)
+  const kop = (w[0] || []).map((k) => String(k ?? '').trim())
+  const ks = kop.indexOf(sleutelKolom), kv = kop.indexOf('Verwijderd'), kt = kop.indexOf('Tijdstip')
+  if (ks < 0 || kv < 0) throw new Error(`Het tabblad ${tab} heeft niet de verwachte kolommen.`)
+  const nu = new Date().toISOString(), cellen = []
+  w.forEach((r, i) => {
+    if (i === 0 || !ids.includes(tekst(r[ks]))) return
+    cellen.push({ tab, cel: kolom(kv) + (i + 1), waarde: weg ? 'ja' : '' })
+    if (kt >= 0) cellen.push({ tab, cel: kolom(kt) + (i + 1), waarde: nu })
+  })
+  if (cellen.length) await schrijfCellen(id, cellen)
+}
+
+// v = { id, titel, datum, uur, tot, plaats }
+export async function nieuweActiviteit(kopie, v, door) {
+  const id = await controleer(kopie)
+  await voegToeOpNaam(id, 'Activiteiten', KOP_ACT, [{
+    'Activiteit-ID': "'" + v.id, 'Agenda-ID': '', Datum: v.datum, Titel: cel(v.titel), Plaats: cel(v.plaats || ''),
+    Notitie: '', Door: cel(door), Tijdstip: new Date().toISOString(), Verwijderd: '', Uur: v.uur || '',
+    'Tot en met': v.tot || '', 'Alleen praesidium': '', Testmodus: '',
+  }])
+}
+
+export async function pasActiviteitAan(kopie, actId, v) {
+  const id = await controleer(kopie)
+  const r = await zoekRij(id, 'Activiteiten', 'Activiteit-ID', actId, ['Titel', 'Datum', 'Uur', 'Tot en met', 'Plaats', 'Tijdstip'])
+  await schrijfCellen(id, [
+    ...r.nieuw,
+    r.cel('Titel', cel(v.titel)), r.cel('Datum', v.datum), r.cel('Uur', v.uur || ''),
+    r.cel('Tot en met', v.tot || ''), r.cel('Plaats', cel(v.plaats || '')), r.cel('Tijdstip', new Date().toISOString()),
+  ])
+}
+
+// Verwijdert (of zet terug) een activiteit samen met de opgegeven taken ervan, zoals de huidige app.
+export async function zetActiviteitWeg(kopie, actId, taakIds, weg) {
+  const id = await controleer(kopie)
+  await zetVerwijderd(id, 'Activiteiten', 'Activiteit-ID', [actId], weg)
+  await zetVerwijderd(id, 'Taken', 'Taak-ID', taakIds, weg)
+}
+
+// Taken van een vorige activiteit overnemen: nieuwe taken bij deze activiteit (zelfde kolommen als nieuweTaak).
+export async function nieuweTaken(kopie, act, taken, door) {
+  const id = await controleer(kopie)
+  const nu = new Date().toISOString()
+  await voegToeOpNaam(id, 'Taken', KOP_TAKEN, taken.map((t) => ({
+    'Taak-ID': "'" + t.id, 'Activiteit-ID': "'" + act.id,
+    Activiteit: cel(act.titel + (act.datum ? ' (' + fdt(act.datum) + ')' : '')),
+    Taak: cel(t.titel), Wie: cel(wieTekst(t.iedereen, t.wie)), Deadline: t.deadline || '', Notitie: cel(t.notitie || ''),
+    Door: cel(door), Tijdstip: nu, Onderdeel: '',
+  })))
+}
+
+// Taken terug weghalen (ongedaan maken van overnemen).
+export async function zetTakenWeg(kopie, taakIds, weg) {
+  const id = await controleer(kopie)
+  await zetVerwijderd(id, 'Taken', 'Taak-ID', taakIds, weg)
+}

@@ -48,6 +48,8 @@ export function activiteiten(w) {
     uur: tekst(r['Uur']),
     plaats: tekst(r['Plaats']),
     enkelPraesidium: waar(r['Alleen praesidium']),
+    notitie: tekst(r['Notitie']),
+    door: tekst(r['Door']),
   })).filter((a) => a.id && a.datum).sort((a, b) => a.datum.localeCompare(b.datum))
 }
 

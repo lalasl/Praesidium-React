@@ -7,6 +7,8 @@ import Taak from './pages/Taak.jsx'
 import TaakBewerken from './pages/TaakBewerken.jsx'
 import Zoeken from './pages/Zoeken.jsx'
 import Kalender from './pages/Kalender.jsx'
+import Activiteit from './pages/Activiteit.jsx'
+import ActiviteitBewerken from './pages/ActiviteitBewerken.jsx'
 import Functie from './pages/Functie.jsx'
 import Meer from './pages/Meer.jsx'
 
@@ -23,6 +25,9 @@ export default function App() {
         <Route path="/taken/:id/aanpassen" element={<TaakBewerken />} />
         <Route path="/zoeken" element={<Zoeken />} />
         <Route path="/kalender" element={<Kalender />} />
+        <Route path="/kalender/nieuw" element={<ActiviteitBewerken />} />
+        <Route path="/kalender/:id" element={<Activiteit />} />
+        <Route path="/kalender/:id/aanpassen" element={<ActiviteitBewerken />} />
         <Route path="/functie" element={<Functie />} />
         <Route path="/meer" element={<Meer />} />
         <Route path="*" element={<Start />} />
