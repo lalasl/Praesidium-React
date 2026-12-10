@@ -9,10 +9,12 @@ Legende: **klaar**, **deels** (werkt, maar zonder een onderdeel van de huidige a
 
 | Huidige app | Nieuwe versie | Stand |
 |---|---|---|
-| Aanmelden met Google, club kiezen | Meer | klaar (met testkopie) |
-| Start / Vandaag | Start | deels (kasgrafiek is nog een voorbeeld) |
+| Menu: zijmenu met functies en hun onderdelen, gsm-balk met je eigen functie, Meer = hetzelfde menu | menu (`src/data/menu.js`, `src/components/Menu.jsx`) | klaar |
+| Functiepagina: kaart met verantwoordelijke en rechten, tegels per groep, taken, over deze functie | Functie | klaar |
+| Aanmelden met Google, club kiezen | Instellingen | klaar (met testkopie) |
+| Start / Vandaag | Start | deels (je eigen functie staat erop; kasgrafiek is nog een voorbeeld) |
 | Zoeken | Zoeken | deels (zoekt in activiteiten, taken, leden, liederen) |
-| Meldingen | bel bovenaan | volgt |
+| Meldingen, Wijzigingen (onderaan het menu) | menu | volgt |
 | Account, accounts en helpers | Meer | volgt |
 | Hulp vragen, hulpvragen | | volgt |
 | Instellingen van de club | | volgt |

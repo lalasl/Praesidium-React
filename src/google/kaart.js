@@ -87,6 +87,7 @@ export function functies(w) {
     helpers: namen(r['Helpers']),
     rest: tekst(r['Praesidium']) || 'K',
     uitleg: tekst(r['Omschrijving']),
+    map: tekst(r['Map']),
     instellingen: (() => { try { const o = JSON.parse(tekst(r['Instellingen']) || '{}'); return o && typeof o === 'object' ? o : {} } catch { return {} } })(),
   }))
 }

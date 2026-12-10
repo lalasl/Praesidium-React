@@ -2,14 +2,9 @@ import { NavLink, Link } from 'react-router-dom'
 import { Icoon } from './Icoon.jsx'
 import { useStore } from '../data/store.jsx'
 import { useNieuweVersie, versieNaam } from '../data/versie.js'
+import { HoofdMenu } from './Menu.jsx'
+import { mijnFuncties, mijnTaken, functieNaam, openTakenVan, FUNCTIE_ICOON } from '../data/menu.js'
 
-export const MENU = [
-  { naar: '/', label: 'Start', icoon: 'home' },
-  { naar: '/kalender', label: 'Kalender', icoon: 'calendar-days' },
-  { naar: '/taken', label: 'Taken', icoon: 'check-square' },
-  { naar: '/functie', label: 'Functie', icoon: 'star' },
-  { naar: '/meer', label: 'Meer', icoon: 'menu' },
-]
 
 function Melding() {
   const { echt, status, aanmelden, kopieNodig, bewaren, mappenNodig } = useStore()
@@ -32,13 +27,13 @@ function Melding() {
   if (mappenNodig) return (
     <div className={`${basis} bg-let-zacht text-let`}>
       <span>Nog één stap voor je testkopie: duid de mappen aan.</span>
-      <Link to="/meer" className="inline-flex min-h-9 items-center font-semibold text-let underline underline-offset-2">Naar de stap</Link>
+      <Link to="/instellingen" className="inline-flex min-h-9 items-center font-semibold text-let underline underline-offset-2">Naar de stap</Link>
     </div>
   )
   if (kopieNodig) return (
     <div className={`${basis} bg-let-zacht text-let`}>
       <span>Aangemeld. Maak nog een testkopie van je club om verder te gaan.</span>
-      <Link to="/meer" className="inline-flex min-h-9 items-center font-semibold text-let underline underline-offset-2">Testkopie maken</Link>
+      <Link to="/instellingen" className="inline-flex min-h-9 items-center font-semibold text-let underline underline-offset-2">Testkopie maken</Link>
     </div>
   )
   if (echt) return <div className={`${basis} bg-let-zacht text-let`}>Nieuwe versie in opbouw. Je werkt met een testkopie in je eigen Drive; de echte gegevens blijven onaangeroerd.</div>
@@ -69,15 +64,31 @@ function Kop() {
   )
 }
 
+// Menubalk op de gsm, zoals in de huidige app: Start, Kalender, jouw functie, Taken, Meer.
+// Heb je meer dan één functie (of geen), dan heet de knop "Functies".
 function OnderMenu() {
+  const store = useStore()
+  const M = mijnFuncties(store)
+  const [n] = mijnTaken(store)
+  const fn = M.length === 1
+    ? { naar: `/functie/${M[0].k}`, label: functieNaam(M[0]), icoon: FUNCTIE_ICOON[M[0].k] || 'star', aantal: openTakenVan(store, M[0].k) }
+    : { naar: '/functie', label: 'Functies', icoon: 'star' }
+  const L = [
+    { naar: '/', label: 'Start', icoon: 'home' },
+    { naar: '/kalender', label: 'Kalender', icoon: 'calendar-days' },
+    fn,
+    { naar: '/taken', label: 'Taken', icoon: 'check-square', aantal: n },
+    { naar: '/meer', label: 'Meer', icoon: 'menu' },
+  ]
   return (
-    <nav aria-label="Hoofdmenu" className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-line bg-vlak px-2 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] lg:hidden">
-      {MENU.map(({ naar, label, icoon: I }) => (
+    <nav aria-label="Menubalk" className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-line bg-vlak px-2 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] lg:hidden">
+      {L.map(({ naar, label, icoon: I, aantal }) => (
         <NavLink key={naar} to={naar} end={naar === '/'}
-          className={({ isActive }) => `flex min-w-15 flex-col items-center gap-0.5 py-1 text-mini font-semibold no-underline ${isActive ? 'text-club' : 'text-muted'}`}>
+          className={({ isActive }) => `relative flex min-w-15 flex-col items-center gap-0.5 py-1 text-mini font-semibold no-underline ${isActive ? 'text-club' : 'text-muted'}`}>
           {({ isActive }) => (<>
             <span className={`flex h-7 w-10 items-center justify-center rounded-full ${isActive ? 'bg-club-soft' : ''}`}><Icoon naam={I} size={18} /></span>
-            {label}
+            <span className="max-w-18 truncate">{label}</span>
+            {aantal > 0 && <span className="absolute top-0 right-1 min-w-4.5 rounded-full bg-club px-1 text-center text-mini leading-4.5 text-op-club" aria-label={`${aantal} open`}>{aantal > 99 ? '99+' : aantal}</span>}
           </>)}
         </NavLink>
       ))}
@@ -87,14 +98,9 @@ function OnderMenu() {
 
 function ZijMenu() {
   return (
-    <nav aria-label="Hoofdmenu" className="hidden w-56 shrink-0 flex-col gap-1 p-4 lg:flex">
-      {MENU.map(({ naar, label, icoon: I }) => (
-        <NavLink key={naar} to={naar} end={naar === '/'}
-          className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 text-basis font-medium no-underline ${isActive ? 'bg-club-soft text-club' : 'text-ink hover:bg-vlak2'}`}>
-          <Icoon naam={I} size={18} />{label}
-        </NavLink>
-      ))}
-    </nav>
+    <aside className="sticky top-16 hidden max-h-[calc(100dvh-4rem)] w-64 shrink-0 overflow-y-auto p-4 lg:block">
+      <HoofdMenu />
+    </aside>
   )
 }
 
@@ -105,7 +111,7 @@ export default function Layout({ children }) {
     <div className="min-h-full" style={kleur}>
       <Melding />
       <Kop />
-      <div className="mx-auto flex max-w-5xl">
+      <div className="mx-auto flex max-w-6xl items-start">
         <ZijMenu />
         <main className="min-w-0 flex-1 px-5 pt-4 pb-28 lg:pb-10">{children}</main>
       </div>

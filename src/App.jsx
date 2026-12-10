@@ -14,6 +14,7 @@ import FunctiePagina from './pages/FunctiePagina.jsx'
 import LijstPagina from './pages/LijstPagina.jsx'
 import RijPagina from './pages/RijPagina.jsx'
 import Meer from './pages/Meer.jsx'
+import Instellingen from './pages/Instellingen.jsx'
 import { SchuldVanLid } from './pages/Quaestor.jsx'
 
 function Schuld() {
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="/ledenlijst" element={<LijstPagina vast={{ k: 'abactis', deel: 'll', naam: 'Ledenlijst' }} />} />
         <Route path="/ledenlijst/:id" element={<RijPagina vast={{ k: 'abactis', deel: 'll' }} />} />
         <Route path="/meer" element={<Meer />} />
+        <Route path="/instellingen" element={<Instellingen />} />
         <Route path="*" element={<Start />} />
       </Routes>
     </Layout>

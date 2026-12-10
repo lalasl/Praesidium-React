@@ -9,6 +9,7 @@ import { Terug, Titel, Lijst, KopTussen, Knop } from '../components/ui.jsx'
 import { Icoon } from '../components/Icoon.jsx'
 import Overzicht, { OVERZICHTEN } from './Overzichten.jsx'
 import Quaestor, { QUAESTOR } from './Quaestor.jsx'
+import { functieLijst, functieNaam } from '../data/menu.js'
 
 // Een lijst van een functie (bv. sponsors), of een overzicht met eigen logica (bv. overhoren).
 export const magLijst = (k, deel, store) => (deel === 'll' ? isBaas(store) || magBewerken('abactis', store) : magBewerken(k, store))
@@ -20,7 +21,7 @@ export default function LijstPagina({ vast }) {
   const k = vast ? vast.k : p.k
   const deel = vast ? vast.deel : p.deel
   const [zoek, setZoek] = useState('')
-  const terug = vast ? '/meer' : `/functie/${k}`
+  const terug = vast ? '/' : `/functie/${k}`
   const naam = vast ? vast.naam : (FUNCTIE_DELEN[k] || []).find((x) => x[0] === deel)?.[1] || LIJSTEN[deel]?.titel || ''
   const basis = vast ? `#/ledenlijst` : `#/functie/${k}/${deel}`
 
@@ -42,7 +43,7 @@ export default function LijstPagina({ vast }) {
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <Terug naar={terug}>{vast ? 'Meer' : 'Functie'}</Terug>
+          <Terug naar={terug}>{vast ? 'Start' : functieNaam(functieLijst(store).find((f) => f.k === k) || { k, titel: 'Functie' })}</Terug>
           <Titel>{naam}</Titel>
         </div>
         {mag && <span className="shrink-0 self-end"><Knop soort="hoofd" icoon="plus" href={`${basis}/nieuw`}>Toevoegen</Knop></span>}

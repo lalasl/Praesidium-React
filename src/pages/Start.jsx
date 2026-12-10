@@ -4,6 +4,8 @@ import { Kaart, Label, KopTussen } from '../components/ui.jsx'
 import TaakRij from '../components/TaakRij.jsx'
 import { List } from '@astryxdesign/core/List'
 import { vandaag, relatief, dagNaam, dagNr, maandKort } from '../data/datum.js'
+import { Tegels } from '../components/Menu.jsx'
+import { mijnFuncties, functieNaam, groepen } from '../data/menu.js'
 
 function Kasgrafiek({ waarden }) {
   const min = Math.min(...waarden), max = Math.max(...waarden)
@@ -18,7 +20,9 @@ function Kasgrafiek({ waarden }) {
 }
 
 export default function Start() {
-  const { ik, taken, activiteiten, kas, net } = useStore()
+  const store = useStore()
+  const { ik, taken, activiteiten, kas, net } = store
+  const mijn = mijnFuncties(store).filter((f) => groepen(f.k).length)
   const volgende = activiteiten.filter((a) => a.datum >= vandaag())[0]
   const mijnOpen = taken.filter((t) => isVanMij(t, ik) && !isKlaar(t))
   const mijnRijen = taken.filter((t) => (isVanMij(t, ik) && !isKlaar(t)) || (isVanMij(t, ik) && net.includes(t.id)))
@@ -60,6 +64,14 @@ export default function Start() {
           ? <Kaart className="overflow-hidden px-2"><List hasDividers>{mijnRijen.slice(0, 5).map((t) => <TaakRij key={t.id} t={t} />)}</List></Kaart>
           : <p className="m-0 p-4 text-basis text-muted">Je hebt geen open taken.</p>}
       </div>
+
+      {/* Jouw functie staat meteen op het startscherm, zoals in de huidige app. */}
+      {mijn.map((f) => (
+        <section key={f.k} className="flex flex-col gap-2.5">
+          <KopTussen rechts={<Link to={`/functie/${f.k}`} className="text-klein text-ink">Naar {functieNaam(f)}</Link>}>{functieNaam(f)}</KopTussen>
+          <Tegels k={f.k} groepen={groepen(f.k)} />
+        </section>
+      ))}
 
       {kas && kas.length > 1 && <Kaart className="p-4">
         <KopTussen rechts={<span className="text-klein font-semibold text-goed">+ {eur(kas.at(-1) - kas[0])}</span>}>Kas de voorbije weken</KopTussen>
