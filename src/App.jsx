@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route, useLocation, useParams } from 'react-router-dom'
 import { useEffect } from 'react'
 import Layout from './components/Layout.jsx'
 import Start from './pages/Start.jsx'
@@ -14,6 +14,12 @@ import FunctiePagina from './pages/FunctiePagina.jsx'
 import LijstPagina from './pages/LijstPagina.jsx'
 import RijPagina from './pages/RijPagina.jsx'
 import Meer from './pages/Meer.jsx'
+import { SchuldVanLid } from './pages/Quaestor.jsx'
+
+function Schuld() {
+  const { naam } = useParams()
+  return <SchuldVanLid naam={decodeURIComponent(naam)} />
+}
 
 export default function App() {
   const { pathname, search } = useLocation()
@@ -35,6 +41,7 @@ export default function App() {
         <Route path="/functie" element={<Functie />} />
         <Route path="/functie/:k" element={<FunctiePagina />} />
         <Route path="/functie/:k/:deel" element={<LijstPagina />} />
+        <Route path="/functie/quaestor/sd/:naam" element={<Schuld />} />
         <Route path="/functie/:k/:deel/:id" element={<RijPagina />} />
         <Route path="/ledenlijst" element={<LijstPagina vast={{ k: 'abactis', deel: 'll', naam: 'Ledenlijst' }} />} />
         <Route path="/ledenlijst/:id" element={<RijPagina vast={{ k: 'abactis', deel: 'll' }} />} />

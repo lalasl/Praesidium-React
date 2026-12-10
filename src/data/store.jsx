@@ -4,6 +4,7 @@ import { haalToken, afmelden as gAfmelden, heeftToken } from '../google/auth.js'
 import { voorbereiden, verkenKopie, duidMappenAan, bouwKopie, laadKopie } from '../google/laden.js'
 import * as S from '../google/schrijven.js'
 import { LIJSTEN } from './modules.js'
+import * as BK from '../google/boekhouding.js'
 
 // Alles wat deze app in de browser bewaart, krijgt het voorvoegsel "pr2:".
 // Zo botst het nooit met de huidige app, die op hetzelfde adres draait.
@@ -15,7 +16,7 @@ function laadDemo() {
     const t = JSON.parse(localStorage.getItem(KEY_DEMO))
     if (Array.isArray(t)) taken = t
   } catch { /* niets bewaard */ }
-  return { modus: 'demo', ...demo, functies: null, taken }
+  return { modus: 'demo', ...demo, boekhouding: { ...demo.boekhouding, boekingen: BK.koppel(demo.boekhouding.boekingen) }, functies: null, taken }
 }
 
 const Ctx = createContext(null)
@@ -30,6 +31,16 @@ export function StoreProvider({ children }) {
   const netUit = (id) => setNet((L) => L.filter((x) => x !== id))
   const netAan = (id) => { setNet((L) => [...L.filter((x) => x !== id), id]); setTimeout(() => netUit(id), 6000) }
   const rij = useRef(Promise.resolve())
+  const wacht = useRef({})
+  // Altijd de nieuwste gegevens, ook voor een "Ongedaan maken" die vlak na een wijziging komt.
+  const laatste = useRef(data)
+  laatste.current = data
+  // Gaat de app naar de achtergrond, dan wordt wat nog wacht meteen geschreven.
+  useEffect(() => {
+    const h = () => { if (document.visibilityState === 'hidden') Object.values(wacht.current).forEach((w) => { clearTimeout(w.t); w.nu() }) }
+    document.addEventListener('visibilitychange', h)
+    return () => document.removeEventListener('visibilitychange', h)
+  }, [])
 
   useEffect(() => {
     if (data.modus !== 'demo') return
@@ -245,6 +256,80 @@ export function StoreProvider({ children }) {
       () => setData((d) => ({ ...d, taken: d.taken.map((t) => (ids.includes(t.id) ? { ...t, weg: false } : t)) })), 'Ongedaan maken')
   }
 
+  // ---------- boekhouding van de quaestor ----------
+  // Er wordt nooit iets gewist: annuleren zet een tegenboeking (storno), zoals in de huidige app.
+  const wijzigBoek = (fn) => setData((d) => ({ ...d, boekhouding: fn(d.boekhouding) }))
+  const metBoekingen = (b, L) => ({ ...b, boekingen: BK.koppel(L) })
+
+  // v = { naam, nieuwLid: {status}|null, h, s, methode, v, oms }. Geeft de nieuwe boeking terug.
+  const boek = (v) => {
+    const b = data.boekhouding
+    if (!b) return null
+    const rol = b.rol || 'Helper'
+    const t = BK.nieuweBoeking(v, data.ik, rol)
+    const lid = v.nieuwLid ? { id: BK.nieuwLidId(), naam: v.naam, status: v.nieuwLid.status, tel: '' } : null
+    wijzigBoek((x) => metBoekingen({ ...x, leden: lid ? [...x.leden, lid].sort((a, c) => a.naam.localeCompare(c.naam, 'nl')) : x.leden }, [...x.boekingen, t]))
+    if (data.modus === 'echt') {
+      const kopie = data.kopie
+      bewaar(async () => { if (lid) await BK.nieuwLid(kopie, lid); await BK.schrijfBoekingen(kopie, [t]) },
+        () => wijzigBoek((x) => metBoekingen({ ...x, leden: lid ? x.leden.filter((l) => l.id !== lid.id) : x.leden }, x.boekingen.filter((y) => y.id !== t.id))), 'De boeking')
+    }
+    return t
+  }
+
+  // Annuleert boekingen met een tegenboeking per boeking.
+  const annuleer = (ids) => {
+    const b = laatste.current.boekhouding
+    if (!b) return
+    const T = b.boekingen.filter((t) => ids.includes(t.id) && !t.weg && !t.storno).map((t) => BK.tegenboeking(t, data.ik, b.rol || 'Helper'))
+    if (!T.length) return
+    const nieuw = T.map((t) => t.id)
+    const sleutelW = nieuw.join(',')
+    wijzigBoek((x) => metBoekingen(x, [...x.boekingen, ...T]))
+    // Pas na 6 seconden naar de spreadsheet: tot dan kan je het met "Ongedaan maken" terugdraaien
+    // zonder dat er een extra rij in de boekhouding komt.
+    if (data.modus === 'echt') {
+      const kopie = data.kopie
+      const nu = () => {
+        delete wacht.current[sleutelW]
+        bewaar(() => BK.schrijfBoekingen(kopie, T), () => wijzigBoek((x) => metBoekingen(x, x.boekingen.filter((y) => !nieuw.includes(y.id)))), 'Annuleren')
+      }
+      wacht.current[sleutelW] = { nu, t: setTimeout(nu, 6000) }
+    }
+    return nieuw
+  }
+  const annuleerTerug = (nieuw) => {
+    const k = nieuw.join(',')
+    if (wacht.current[k]) clearTimeout(wacht.current[k].t)
+    delete wacht.current[k]
+    wijzigBoek((x) => metBoekingen(x, x.boekingen.filter((y) => !nieuw.includes(y.id))))
+  }
+
+  // Een betaling van iemand met schulden: verdeeld over de oudste schulden eerst (zoals de huidige app).
+  const betaalSchuld = (naam, bedrag, methode, datum) => {
+    const b = data.boekhouding
+    if (!b) return []
+    const o = BK.schuldenPerLid(b.boekingen).find((x) => BK.sleutel(x.naam) === BK.sleutel(naam))
+    if (!o) return []
+    let a = BK.rond(Math.min(bedrag, o.totaal))
+    const T = []
+    o.schulden.forEach((d) => {
+      if (a <= 0.005) return
+      const p = BK.rond(Math.min(a, BK.rest(d)))
+      const oud = (b.werkjaar && d.datum && d.datum < b.werkjaar) || d.h === BK.OUDE_H
+      const sub = oud ? Object.keys(b.cats.m).find((x) => b.cats.m[x] === BK.OUDE_H) || '' : d.s
+      T.push(BK.nieuweBoeking({ naam: d.naam, oms: 'Afbetaling: ' + (d.oms || d.h || 'schuld'), h: oud ? BK.OUDE_H : d.h, s: sub, methode, v: p, ref: d.id, datum }, data.ik, b.rol || 'Helper'))
+      a = BK.rond(a - p)
+    })
+    const nieuw = T.map((t) => t.id)
+    wijzigBoek((x) => metBoekingen(x, [...x.boekingen, ...T]))
+    if (data.modus === 'echt') {
+      const kopie = data.kopie
+      bewaar(() => BK.schrijfBoekingen(kopie, T), () => wijzigBoek((x) => metBoekingen(x, x.boekingen.filter((y) => !nieuw.includes(y.id)))), 'De betaling')
+    }
+    return nieuw
+  }
+
   // ---------- algemene lijsten per functie (data/modules.js) ----------
   const wijzigTab = (tab, fn) => setData((d) => ({ ...d, tabellen: { ...(d.tabellen || {}), [tab]: fn((d.tabellen || {})[tab] || []) } }))
 
@@ -322,6 +407,10 @@ export function StoreProvider({ children }) {
     alleTaken: data.taken,
     tabellen: data.tabellen || {},
     bewaarRij,
+    boek,
+    annuleer,
+    annuleerTerug,
+    betaalSchuld,
     verwijderRij,
     zetAanwezigheid,
     activiteiten: data.activiteiten.filter((a) => !a.weg),

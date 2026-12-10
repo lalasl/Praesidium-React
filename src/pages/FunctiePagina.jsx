@@ -3,6 +3,7 @@ import { ListItem } from '@astryxdesign/core/List'
 import { useStore, isKlaar, magBewerken, niveau } from '../data/store.jsx'
 import { FUNCTIE_DELEN, LIJSTEN } from '../data/modules.js'
 import { rijenVan } from '../data/bron.js'
+import * as BK from '../google/boekhouding.js'
 import { Terug, Titel, Lijst, KopTussen, Knop } from '../components/ui.jsx'
 import { Icoon } from '../components/Icoon.jsx'
 import TaakRij from '../components/TaakRij.jsx'
@@ -12,6 +13,12 @@ const NAAM = { praeses: 'Praeses', vice: 'Vice-praeses en schachtenmeester', aba
 const ICOON = { quaestor: 'wallet', procantor: 'music', cantor: 'music', abactis: 'book-open', rp: 'megaphone', sport: 'trophy', dommor: 'scale', praeses: 'crown', vice: 'users' }
 
 export function aantalTekst(store, k, deel) {
+  if (k === 'quaestor' && store.boekhouding) {
+    const B = store.boekhouding.boekingen
+    if (deel === 'bk') { const n = B.filter((t) => t.datum === BK.vandaag() && !t.storno && !t.weg).length; return n ? `vandaag ${n} geboekt` : 'vandaag nog niets' }
+    if (deel === 'sd') { const n = BK.schuldenPerLid(B).length; return n === 1 ? '1 persoon' : `${n} personen` }
+    return ''
+  }
   if (!LIJSTEN[deel]) return ''
   let R = rijenVan(store, deel)
   if (LIJSTEN[deel].perFunctie) R = R.filter((r) => !r[LIJSTEN[deel].perFunctie] || r[LIJSTEN[deel].perFunctie] === k)
@@ -37,7 +44,7 @@ export default function FunctiePagina() {
       </div>
 
       {k === 'quaestor' && (
-        <p className="m-0 rounded-xl border border-line bg-let-zacht p-3 text-basis text-let">De boekhouding (boeken, schulden, bonnetjes, kassa, kas- en bankboek) komt in een volgende stap. Tot dan doe je die in de huidige app.</p>
+        <p className="m-0 rounded-xl border border-line bg-let-zacht p-3 text-basis text-let">Boeken, boekingen per dag en schulden werken al in je testkopie. Bonnetjes, kassa, kas- en bankboek en de rest volgen nog: die doe je tot dan in de huidige app.</p>
       )}
 
       {delen.length > 0 && (

@@ -2,6 +2,7 @@ import { gebruiker, mijnClubs, leesTabs, leesInstellingen, bewaarInstellingen, s
 import { verken, bouw } from './testkopie.js'
 import { kiesMappen } from './kiezer.js'
 import * as K from './kaart.js'
+import * as BK from './boekhouding.js'
 import { TABBLADEN } from '../data/modules.js'
 
 // Deze versie werkt NOOIT met de spreadsheets van de huidige app. Ze werkt met een testkopie
@@ -36,7 +37,8 @@ export async function laadKopie(kopie, email) {
   // Enkel de bestanden en mappen van deze testkopie mogen aangepast worden.
   vergeetToegang()
   sta([kopie.gid, kopie.pgid, kopie.map, ...(kopie.mappen || [])])
-  const boek = await leesTabs(kopie.gid, ['Gebruikers'])
+  const inst = await BK.leesInstellingenBoek(kopie.gid)
+  const boek = await leesTabs(kopie.gid, ['Gebruikers', 'Leden', 'Prijzen', inst.catTab, 'Boekingen'])
   const G = K.gebruikers(boek['Gebruikers'])
   const mij = G.find((u) => u.email === email && !/verwijderd/i.test(u.status))
   if (!mij) {
@@ -79,9 +81,31 @@ export async function laadKopie(kopie, email) {
     liederen: K.liederen(pr['Liederen']),
     // Alle lijsten per functie (zie data/modules.js), als rijen met kolomnamen.
     tabellen: Object.fromEntries(TABBLADEN.map((t) => [t, K.tabel(pr[t])])),
+    boekhouding: boekhouding(boek, inst, mij, functies),
     bonnetjes: [],
     kas: null,
     geladen: Date.now(),
+  }
+}
+
+// Leden, prijzen, categorieën en boekingen uit de testkopie van de boekhouding.
+function boekhouding(boek, inst, mij, functies) {
+  const leden = BK.leesLeden(boek['Leden'], inst.statussen)
+  const statussen = [...new Set([...inst.statussen, ...leden.map((l) => l.status)].filter(Boolean))]
+  const q = functies.find((f) => f.k === 'quaestor')
+  const zelfde = (a, b) => String(a).toLowerCase() === String(b).toLowerCase()
+  const quaestor = /^(q|quaestor|developer)$/i.test(mij.rol) || (!!q && zelfde(q.wie, mij.naam))
+  const helper = /^(h|helper)$/i.test(mij.rol) || (!!q && q.helpers.some((h) => zelfde(h, mij.naam)))
+  return {
+    leden,
+    statussen: statussen.length ? statussen : ['lid', 'niet-lid', 'oud-lid'],
+    prijzen: BK.leesPrijzen(boek['Prijzen']),
+    cats: BK.leesCategorieen(boek[inst.catTab]),
+    boekingen: BK.leesBoekingen(boek['Boekingen'], inst),
+    werkjaar: inst.werkjaar,
+    // Boeken mag de quaestor en zijn helpers, zoals in de huidige app. Een afgesloten werkjaar is enkel lezen.
+    rol: quaestor ? 'Quaestor' : helper ? 'Helper' : '',
+    afgesloten: !!inst.afgesloten,
   }
 }
 

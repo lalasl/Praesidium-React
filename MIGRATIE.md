@@ -49,11 +49,11 @@ Alles hieronder volgt. Het is het grootste en meest gevoelige deel, en wordt in 
 
 | Huidige app | Stand |
 |---|---|
-| Boeken (deurverkoop, prijzen, betaalwijzen) | volgt |
+| Boeken (deurverkoop, prijzen, betaalwijzen) | klaar: lid kiezen of nieuw lid, prijs volgens status, cash/Payconiq/overschrijving/later betalen, waarschuwing bij dubbel boeken, annuleren met tegenboeking (storno) en „Ongedaan maken” |
 | Aanwezigheid (deurlijst) | volgt |
 | Potten | volgt |
-| Per dag, dagafsluiting | volgt |
-| Leden en schulden, schuldenlijst, herinneringen | volgt |
+| Per dag, dagafsluiting | deels: boekingen per dag met totalen per betaalwijze en annuleren; dagafsluiting volgt |
+| Leden en schulden, schuldenlijst, herinneringen | deels: schulden per persoon en betaling ontvangen (oudste schuld eerst); ledenbeheer en herinneringen volgen |
 | Verslag | volgt |
 | Bonnetjes en facturen (met foto's in Drive) | volgt |
 | Wijzigingen | volgt |

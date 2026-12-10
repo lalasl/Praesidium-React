@@ -177,11 +177,11 @@ export async function leesBlad(id, tab) {
 }
 
 // cellen = [{ tab, cel: 'B7', waarde }]
-export function schrijfCellen(id, cellen) {
+export function schrijfCellen(id, cellen, invoer = 'RAW') {
   return vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values:batchUpdate`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      valueInputOption: 'RAW',
+      valueInputOption: invoer,
       data: cellen.map((c) => ({ range: `'${String(c.tab).replace(/'/g, "''")}'!${c.cel}`, values: [[c.waarde]] })),
     }),
   })
@@ -191,6 +191,29 @@ export function voegRijToe(id, tab, rij) {
   return vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${blad(tab, 'A1')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: [rij] }),
   })
+}
+
+// Zet rijen onder de laatste gevulde rij, zoals de huidige app (die vond "append" onbetrouwbaar:
+// rijen schoven soms een kolom op). invoer 'USER_ENTERED' laat Sheets datums en bedragen herkennen;
+// de app zet zelf een ' voor tekst die met = + - @ begint, zodat er nooit een formule ontstaat.
+export async function zetOnderaan(id, tab, rijen, invoer = 'RAW') {
+  if (!rijen.length) return
+  const a = await vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${blad(tab, 'A:A')}`)
+  const n = (a.values || []).length
+  const m = await vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}?fields=sheets.properties(sheetId,title,gridProperties.rowCount)`)
+  const x = (m.sheets || []).find((s) => s.properties.title === tab)
+  const rc = x?.properties?.gridProperties?.rowCount
+  if (x && rc && n + rijen.length > rc) {
+    await vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}:batchUpdate`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requests: [{ appendDimension: { sheetId: x.properties.sheetId, dimension: 'ROWS', length: rijen.length + 100 } }] }),
+    })
+  }
+  const breed = Math.max(...rijen.map((r) => r.length))
+  await vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${blad(tab, `A${n + 1}:${kolom(breed - 1)}${n + rijen.length}`)}?valueInputOption=${invoer}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: rijen }),
+  })
+  return n + 1
 }
 
 export async function maakTab(id, tab, kop) {

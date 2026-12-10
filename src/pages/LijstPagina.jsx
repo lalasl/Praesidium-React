@@ -8,6 +8,7 @@ import { rijenVan, useBron } from '../data/bron.js'
 import { Terug, Titel, Lijst, KopTussen, Knop } from '../components/ui.jsx'
 import { Icoon } from '../components/Icoon.jsx'
 import Overzicht, { OVERZICHTEN } from './Overzichten.jsx'
+import Quaestor, { QUAESTOR } from './Quaestor.jsx'
 
 // Een lijst van een functie (bv. sponsors), of een overzicht met eigen logica (bv. overhoren).
 export const magLijst = (k, deel, store) => (deel === 'll' ? isBaas(store) || magBewerken('abactis', store) : magBewerken(k, store))
@@ -23,6 +24,7 @@ export default function LijstPagina({ vast }) {
   const naam = vast ? vast.naam : (FUNCTIE_DELEN[k] || []).find((x) => x[0] === deel)?.[1] || LIJSTEN[deel]?.titel || ''
   const basis = vast ? `#/ledenlijst` : `#/functie/${k}/${deel}`
 
+  if (k === 'quaestor' && QUAESTOR[deel]) return <Quaestor deel={deel} naam={naam} terug={terug} />
   if (OVERZICHTEN[deel]) return <Overzicht k={k} deel={deel} naam={naam} terug={terug} />
   const L = LIJSTEN[deel]
   if (!L) return <div><Terug naar={terug}>Terug</Terug><p>Deze lijst bestaat niet.</p></div>

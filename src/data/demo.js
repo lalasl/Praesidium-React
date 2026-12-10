@@ -59,3 +59,30 @@ export const tabellen = {
     { 'Regel-ID': 'r1', Categorie: 'Cantus', Regel: 'Niet spreken tijdens een lied', Uitleg: 'Wie spreekt, krijgt een straf van de senior.', Volgorde: '1' },
   ],
 }
+
+// Voorbeeldboekhouding (verzonnen). In het echt komt dit uit de testkopie van de boekhouding.
+const d0 = new Date(), dag = (n) => { const x = new Date(d0 - d0.getTimezoneOffset() * 6e4); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }
+const bk = (id, n, naam, h, s, methode, v, extra = {}) => ({ id, datum: dag(n), naam, oms: '', h, s, methode, v, type: 'boeking', ref: '', wie: 'Pim', ts: Date.parse(dag(n) + 'T20:00:00'), rol: 'Quaestor', adv: '', chk: false, storno: false, uitgave: false, ...extra })
+export const boekhouding = {
+  rol: 'Quaestor',
+  afgesloten: false,
+  werkjaar: '',
+  statussen: ['Actief lid', 'Schacht', 'Oud-lid'],
+  leden: [
+    { id: 'm1', naam: 'Bram', status: 'Schacht', tel: '' },
+    { id: 'm2', naam: 'Fien', status: 'Schacht', tel: '' },
+    { id: 'm3', naam: 'Jonas', status: 'Actief lid', tel: '' },
+    { id: 'm4', naam: 'Lotte', status: 'Oud-lid', tel: '' },
+  ],
+  prijzen: [
+    { h: 'Cantus', s: '', p: { 'actief lid': 5, schacht: 2, 'oud-lid': 6 } },
+    { h: 'Cantus', s: 'Kerstcantus', p: { 'actief lid': 7, schacht: 3, 'oud-lid': 8 } },
+    { h: 'Lidgeld', s: '', p: { 'actief lid': 20, schacht: 20, 'oud-lid': 10 } },
+  ],
+  cats: { h: ['Cantus', 'Lidgeld', 'Andere'], s: ['Kerstcantus', 'Introcantus'], m: { Kerstcantus: 'Cantus', Introcantus: 'Cantus' } },
+  boekingen: [
+    bk('b1', -30, 'Jonas', 'Cantus', 'Introcantus', 'schuld', 5),
+    bk('b2', -30, 'Lotte', 'Cantus', 'Introcantus', 'cash', 6),
+    bk('b3', 0, 'Bram', 'Cantus', 'Kerstcantus', 'cash', 3),
+  ],
+}
