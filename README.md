@@ -20,6 +20,9 @@ Nieuwe versie van de Praesidium-app, gebouwd met React. Ze draait naast de huidi
 - `src/components/ui.jsx`: bouwstenen (kaart, label, knop, lijstrij). Eén plek voor de stijl.
 - `src/index.css`: ontwerptokens (kleuren, lettergroottes, afrondingen). Schermen gebruiken enkel deze tokens
   (bv. `bg-vlak`, `text-klein`, `rounded-veld`), nooit losse Tailwind-kleuren of pixels.
+- Onderdelen (knoppen, velden, vinkjes, labels, avatars) komen van **Astryx** (`@astryxdesign/core`, MIT, van Meta;
+  stuurt geen gegevens door). Thema: `src/themes/club/clubTheme.js` (neutraal + clubkleur + Instrument Sans).
+  Na een aanpassing: `npx astryx theme build src/themes/club/clubTheme.js`. Teksten van Astryx staan in het Nederlands.
 - `src/components/Icoon.jsx`: alle iconen op één plek; schermen gebruiken `<Icoon naam="plus" />`.
 - Controle op design: Hallmark (`sloplint --scope app`) en Unslop (`detect.mjs`) geven beide een schone uitslag.
 - `src/pages/`: één bestand per scherm.

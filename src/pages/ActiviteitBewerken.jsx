@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore, magActiviteit } from '../data/store.jsx'
 import { Kaart, Terug, Knop, Titel } from '../components/ui.jsx'
+import { TextInput } from '@astryxdesign/core/TextInput'
+import { DateInput } from '@astryxdesign/core/DateInput'
+import { TimeInput } from '@astryxdesign/core/TimeInput'
 
 // Activiteit toevoegen of aanpassen, op een eigen pagina. Zelfde velden en controles als de huidige app.
 const vandaagLokaal = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) }
@@ -35,9 +38,6 @@ export default function ActiviteitBewerken() {
     naar(`/kalender/${encodeURIComponent(nieuw)}`, { replace: true })
   }
 
-  const veld = 'h-11 w-full rounded-veld border border-veld bg-vlak px-3 text-basis'
-  const Fout = ({ k }) => (fout[k] ? <p id={`ak-${k}-fout`} className="m-0 text-klein text-fout">{fout[k]}</p> : null)
-  const lbl = 'text-klein font-semibold'
 
   return (
     <form onSubmit={bewaar} className="flex flex-col gap-4" noValidate>
@@ -46,34 +46,17 @@ export default function ActiviteitBewerken() {
         <Titel sub={a ? undefined : 'Iedereen van het praesidium ziet ze meteen in de kalender.'}>{a ? 'Activiteit aanpassen' : 'Activiteit toevoegen'}</Titel>
       </div>
       <Kaart className="flex flex-col gap-4 p-4">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="ak-titel" className={lbl}>Naam</label>
-          <input id="ak-titel" value={titel} maxLength={80} placeholder="Bv. Cantus" onChange={(e) => { setTitel(e.target.value); setFout({ ...fout, titel: '' }) }}
-            aria-invalid={!!fout.titel} aria-describedby={fout.titel ? 'ak-titel-fout' : undefined} className={veld} />
-          <Fout k="titel" />
+        <TextInput label="Naam" value={titel} onChange={(v) => { setTitel(v.slice(0, 80)); setFout({ ...fout, titel: "" }) }} placeholder="Bv. Cantus"
+          status={fout.titel ? { type: 'error', message: fout.titel } : undefined} statusVariant="detached" width="100%" />
+        <div className="flex flex-col gap-4 sm:flex-row sm:gap-3 [&>*]:min-w-0 [&>*]:flex-1">
+          <DateInput label="Datum" width="100%" value={datum || undefined} onChange={(v) => { setDatum(v || ''); setFout({ ...fout, datum: '', tot: '' }) }}
+            status={fout.datum ? { type: 'error', message: fout.datum } : undefined} />
+          <TimeInput label="Uur" isOptional width="100%" value={uur || undefined} onChange={(v) => setUur(v || '')} />
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="ak-datum" className={lbl}>Datum</label>
-            <input id="ak-datum" type="date" value={datum} onChange={(e) => { setDatum(e.target.value); setFout({ ...fout, datum: '', tot: '' }) }}
-              aria-invalid={!!fout.datum} aria-describedby={fout.datum ? 'ak-datum-fout' : undefined} className={veld} />
-            <Fout k="datum" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="ak-uur" className={lbl}>Uur (mag leeg)</label>
-            <input id="ak-uur" type="time" value={uur} onChange={(e) => setUur(e.target.value)} className={veld} />
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="ak-tot" className={lbl}>Meerdere dagen? Tot en met (mag leeg)</label>
-          <input id="ak-tot" type="date" value={tot} min={datum} onChange={(e) => { setTot(e.target.value); setFout({ ...fout, tot: '' }) }}
-            aria-invalid={!!fout.tot} aria-describedby={fout.tot ? 'ak-tot-fout' : undefined} className={veld} />
-          <Fout k="tot" />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="ak-plaats" className={lbl}>Plaats (mag leeg)</label>
-          <input id="ak-plaats" value={plaats} maxLength={80} onChange={(e) => setPlaats(e.target.value)} className={veld} />
-        </div>
+        <DateInput label="Meerdere dagen? Tot en met" isOptional width="100%" value={tot || undefined} min={datum || undefined}
+          onChange={(v) => { setTot(v || ''); setFout({ ...fout, tot: '' }) }}
+          status={fout.tot ? { type: 'error', message: fout.tot } : undefined} />
+        <TextInput label="Plaats" isOptional value={plaats} onChange={(v) => setPlaats(v.slice(0, 80))} width="100%" />
       </Kaart>
       <div className="flex flex-wrap gap-2">
         <Knop type="submit">{a ? 'Bewaren' : 'Toevoegen'}</Knop>

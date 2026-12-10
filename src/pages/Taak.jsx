@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Icoon } from '../components/Icoon.jsx'
 import { useStore, isKlaar, magAanpassen } from '../data/store.jsx'
-import { Kaart, Label, Terug, Avatar, KopTussen } from '../components/ui.jsx'
+import { Kaart, Label, Terug, Avatar, KopTussen, Knop } from '../components/ui.jsx'
+import { TextInput } from '@astryxdesign/core/TextInput'
+import { IconButton } from '@astryxdesign/core/IconButton'
 import { kort, tijdstip } from '../data/datum.js'
 
 // Een taak opent als eigen pagina: geen pop-up, terug met de knop bovenaan
@@ -61,15 +63,14 @@ export default function Taak() {
           const ikZelf = n.toLowerCase() === String(ik).toLowerCase()
           return (
             <div key={n} className={`flex min-h-15 items-center gap-3 border-b border-scheiding px-4 py-2 last:border-b-0 ${ikZelf && klaar ? 'bg-goed-zacht' : ''}`}>
-              <Avatar naam={n} actief={ikZelf} />
+              <Avatar naam={n} />
               <span className="flex-1 text-basis">
                 {ikZelf ? 'Jij' : n} {functie(n) && <span className="text-klein text-muted">{functie(n)}</span>}
               </span>
               {ikZelf ? (
-                <button onClick={() => zetKlaar(t.id, ik, !klaar)}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold ${klaar ? 'text-goed-sterk underline underline-offset-2' : 'bg-club text-op-club'}`}>
-                  {klaar ? 'Ongedaan maken' : (<><Icoon naam="check" size={16} aria-hidden="true" />Klaar</>)}
-                </button>
+                klaar
+                  ? <Knop soort="link" onClick={() => zetKlaar(t.id, ik, false)}>Ongedaan maken</Knop>
+                  : <Knop soort="hoofd" icoon="check" onClick={() => zetKlaar(t.id, ik, true)}>Klaar</Knop>
               ) : (
                 <span className={`text-klein ${klaar ? 'font-semibold text-goed' : 'text-muted'}`}>{klaar ? 'Klaar' : 'Nog bezig'}</span>
               )}
@@ -99,23 +100,19 @@ export default function Taak() {
             <div className="whitespace-pre-wrap text-sm leading-relaxed">{o.tekst}</div>
           </div>
         ))}
-        <form onSubmit={verstuur} className="flex gap-2">
-          <label className="flex-1">
-            <span className="sr-only">Opmerking schrijven</span>
-            <input value={tekst} onChange={(e) => setTekst(e.target.value)} placeholder="Schrijf een opmerking"
-              className="h-11 w-full rounded-veld border border-veld bg-vlak px-3 text-basis" />
-          </label>
-          <button type="submit" aria-label="Versturen" className="flex size-11 items-center justify-center rounded-veld bg-club text-op-club">
-            <Icoon naam="send-horizontal" size={18} aria-hidden="true" />
-          </button>
+        <form onSubmit={verstuur} className="flex items-end gap-2">
+          <div className="flex-1">
+            <TextInput label="Opmerking schrijven" isLabelHidden value={tekst} onChange={(v) => setTekst(v)}
+              placeholder="Schrijf een opmerking" size="lg" width="100%" />
+          </div>
+          <IconButton type="submit" label="Versturen" variant="primary" size="lg" icon={<Icoon naam="send-horizontal" />} />
         </form>
       </section>
 
       {mag && (
-        <button onClick={() => verwijderTaak(t.id, true)}
-          className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-fout underline underline-offset-2">
-          <Icoon naam="trash-2" size={15} aria-hidden="true" />Taak verwijderen
-        </button>
+        <div className="self-start">
+          <Knop soort="gevaar" icoon="trash-2" onClick={() => verwijderTaak(t.id, true)}>Taak verwijderen</Knop>
+        </div>
       )}
     </div>
   )

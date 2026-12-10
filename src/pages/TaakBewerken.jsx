@@ -3,6 +3,12 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useStore, magAanpassen, isBaas } from '../data/store.jsx'
 import { Kaart, Terug, Knop, Titel } from '../components/ui.jsx'
 import { kort } from '../data/datum.js'
+import { TextArea } from '@astryxdesign/core/TextArea'
+import { TextInput } from '@astryxdesign/core/TextInput'
+import { Selector } from '@astryxdesign/core/Selector'
+import { ToggleButton } from '@astryxdesign/core/ToggleButton'
+import { Button } from '@astryxdesign/core/Button'
+import { DateInput } from '@astryxdesign/core/DateInput'
 
 // Een taak maken of aanpassen, op een eigen pagina (geen pop-up). Zelfde velden als de huidige app.
 const SUGGESTIES = ['Zaal reserveren', 'Tap regelen', 'Tap ophalen', 'Drank kopen', 'Liederen kiezen', 'Mail versturen', 'Bericht in de groep', 'Foto’s nemen', 'Opruimen']
@@ -52,8 +58,6 @@ export default function TaakBewerken() {
     naar(`/taken/${nieuw}`, { replace: true })
   }
 
-  const chip = (aan) => `inline-flex min-h-9 items-center rounded-full px-3 text-sm font-medium ${aan ? 'bg-club text-op-club' : 'border border-line bg-vlak text-ink'}`
-  const veld = 'w-full rounded-veld border border-veld bg-vlak px-3 text-basis'
 
   return (
     <form onSubmit={bewaar} className="flex flex-col gap-4">
@@ -64,48 +68,35 @@ export default function TaakBewerken() {
 
       <Kaart className="flex flex-col gap-4 p-4">
         <div className="flex flex-col gap-2">
-          <label htmlFor="tk-wat" className="text-klein font-semibold">Wat moet er gebeuren?</label>
           {!t && (
-            <div className="flex flex-wrap gap-1.5">
-              {SUGGESTIES.map((s) => <button key={s} type="button" onClick={() => { setTitel(s); setFout('') }} className={chip(false)}>{s}</button>)}
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Snelle suggesties">
+              {SUGGESTIES.map((x) => <Button key={x} size="sm" label={x} onClick={() => { setTitel(x); setFout('') }} />)}
             </div>
           )}
-          <textarea id="tk-wat" value={titel} maxLength={300} rows={Math.min(8, Math.max(2, Math.ceil(titel.length / 38)))}
-            onChange={(e) => { setTitel(e.target.value); setFout('') }} placeholder="Bv. Zaal reserveren"
-            aria-invalid={!!fout} aria-describedby={fout ? 'tk-fout' : undefined} className={`${veld} py-2`} />
-          {fout && <p id="tk-fout" className="m-0 text-klein text-fout">{fout}</p>}
+          <TextArea label="Wat moet er gebeuren?" value={titel} onChange={(v) => { setTitel(v); setFout('') }}
+            placeholder="Bv. Zaal reserveren" rows={Math.min(8, Math.max(2, Math.ceil(titel.length / 38)))} htmlMaxLength={300}
+            status={fout ? { type: 'error', message: fout } : undefined} statusVariant="detached" width="100%" />
         </div>
 
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="mb-2 p-0 text-klein font-semibold">Wie doet het? (één, meerdere of iedereen)</legend>
           <div className="flex flex-wrap gap-1.5">
-            <button type="button" aria-pressed={iedereen} onClick={() => { setIedereen(!iedereen); setWie([]) }} className={chip(iedereen)}>Iedereen</button>
+            <ToggleButton label="Iedereen" isPressed={iedereen} onPressedChange={(aan) => { setIedereen(aan); setWie([]) }} />
             {keuzes.map((n) => {
               const aan = !iedereen && wie.some((x) => zelfde(x, n))
-              return <button key={n} type="button" aria-pressed={aan} onClick={() => kies(n)} className={chip(aan)}>{n}</button>
+              return <ToggleButton key={n} label={n} isPressed={aan} onPressedChange={() => kies(n)} />
             })}
           </div>
         </fieldset>
 
         {baas && functies && (
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="tk-functie" className="text-klein font-semibold">Voor welke functie? (mag leeg)</label>
-            <select id="tk-functie" value={functie} onChange={(e) => kiesFunctie(e.target.value)} className={`${veld} h-11`}>
-              <option value="">Geen</option>
-              {functies.map((f) => <option key={f.k} value={f.k}>{f.k === 'vice' ? 'Vice-praeses' : f.titel}{f.wie ? ` (${f.wie})` : ''}</option>)}
-            </select>
-          </div>
+          <Selector label="Voor welke functie?" isOptional value={functie || 'geen'} onChange={(v) => kiesFunctie(v === 'geen' ? '' : v)}
+            options={[{ value: 'geen', label: 'Geen' }, ...functies.map((f) => ({ value: f.k, label: `${f.k === 'vice' ? 'Vice-praeses' : f.titel}${f.wie ? ` (${f.wie})` : ''}` }))]} />
         )}
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="tk-deadline" className="text-klein font-semibold">Klaar vóór</label>
-          <input id="tk-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={`${veld} h-11`} />
-        </div>
+        <DateInput label="Klaar vóór" isOptional width="100%" value={deadline || undefined} onChange={(v) => setDeadline(v || '')} />
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="tk-notitie" className="text-klein font-semibold">Notitie (mag leeg)</label>
-          <input id="tk-notitie" value={notitie} maxLength={200} onChange={(e) => setNotitie(e.target.value)} placeholder="Bv. back-up: iemand anders" className={`${veld} h-11`} />
-        </div>
+        <TextInput label="Notitie" isOptional value={notitie} onChange={(v) => setNotitie(v.slice(0, 200))} placeholder="Bv. back-up: iemand anders" width="100%" />
       </Kaart>
 
       <div className="flex flex-wrap gap-2">

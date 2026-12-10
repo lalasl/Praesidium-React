@@ -1,7 +1,14 @@
 /* Hallmark · checked: 2026-12-10 · genre: modern-minimal (inferred) · shape: app screen
  * floor: tokens, focus, reduced motion, states · unslop: palette and arbitrary values moved to tokens
  * built: the project · redesign: polish */
+/* Volgorde van de lagen: eerst vastleggen, vóór elke import (zie `npx astryx docs styling-libraries/tailwind`).
+   app-base (onze algemene regels) ligt onder Astryx, zodat Astryx-onderdelen hun eigen stijl houden;
+   Tailwind-klassen (utilities) liggen bovenaan. */
+@layer reset, theme, base, app-base, astryx-base, astryx-theme, components, utilities;
+
 @import "tailwindcss";
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
 
 @font-face {
   font-family: "Instrument Sans";
@@ -50,8 +57,8 @@
   --color-let-zacht: #fffbeb;
   --color-let-label: #fef3c7;
   --color-let-rand: #fcd34d;
-  --color-info: #1e3a8a;
-  --color-info-zacht: #eff6ff;
+  --color-melding: #1e3a8a;
+  --color-melding-zacht: #eff6ff;
 
   /* lettergroottes (vaste schaal, geen losse pixels in de schermen) */
   --text-mini: 0.6875rem;            /* 11px */
@@ -70,6 +77,7 @@
   --dur-kort: 120ms;
 }
 
+@layer app-base {
 html, body { overflow-x: clip; }
 html, body, #root { height: 100%; }
 body {
@@ -92,6 +100,7 @@ button:disabled, button[aria-disabled="true"], input:disabled, select:disabled, 
   color: var(--color-uit);
   border-color: var(--color-line);
   cursor: not-allowed;
+}
 }
 
 @media (prefers-reduced-motion: reduce) {

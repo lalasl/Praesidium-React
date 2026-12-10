@@ -1,5 +1,8 @@
 import { Link } from 'react-router-dom'
 import { Icoon } from './Icoon.jsx'
+import { Button } from '@astryxdesign/core/Button'
+import { Badge } from '@astryxdesign/core/Badge'
+import { Avatar as AxAvatar } from '@astryxdesign/core/Avatar'
 
 // Bouwstenen die overal hetzelfde ogen. Pas je hier iets aan, dan verandert het in de hele app.
 
@@ -11,28 +14,23 @@ export function Kaart({ className = '', children, ...p }) {
   )
 }
 
-const TOON = {
-  neutraal: 'bg-vlak2 text-tekst2',
-  waarschuwing: 'bg-let-label text-let',
-  fout: 'bg-fout-label text-fout',
-  goed: 'bg-goed-label text-goed-sterk',
-  donker: 'bg-ink text-op-club',
-}
+// Labels en knoppen komen van Astryx (zelfde onderdelen overal, met toetsenbord- en schermlezer-ondersteuning).
+const TOON = { neutraal: 'neutral', waarschuwing: 'warning', fout: 'error', goed: 'success' }
 export function Label({ toon = 'neutraal', children }) {
-  return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${TOON[toon]}`}>
-      {children}
-    </span>
-  )
+  if (toon === 'donker') {
+    return <span className="inline-flex items-center whitespace-nowrap rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-op-club">{children}</span>
+  }
+  return <Badge variant={TOON[toon] || 'neutral'} label={children} />
 }
 
-export function Knop({ soort = 'hoofd', className = '', ...p }) {
-  const s = {
-    hoofd: 'bg-club text-op-club hover:opacity-90',
-    rand: 'border border-line bg-vlak text-ink hover:bg-zacht',
-    link: 'text-club underline underline-offset-2 px-0',
-  }[soort]
-  return <button className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-basis font-semibold ${s} ${className}`} {...p} />
+// soort: hoofd (hoofdactie), rand (gewone knop), link (rustige knop zonder rand), gevaar (verwijderen)
+const SOORT = { hoofd: 'primary', rand: 'secondary', link: 'ghost', gevaar: 'destructive' }
+export function Knop({ soort = 'hoofd', children, label, icoon, disabled, ...p }) {
+  const tekst = label || (typeof children === 'string' ? children : '')
+  return (
+    <Button variant={SOORT[soort] || 'secondary'} label={tekst} isDisabled={!!disabled}
+      icon={icoon ? <Icoon naam={icoon} /> : undefined} {...p}>{typeof children === 'string' ? undefined : children}</Button>
+  )
 }
 
 export function Titel({ children, sub }) {
@@ -82,10 +80,6 @@ export function LinkRij({ naar, icoon, titel, sub, rechts }) {
   )
 }
 
-export function Avatar({ naam, actief }) {
-  return (
-    <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-klein font-bold ${actief ? 'bg-club text-op-club' : 'bg-line text-tekst2'}`} aria-hidden="true">
-      {naam[0]}
-    </span>
-  )
+export function Avatar({ naam }) {
+  return <AxAvatar name={naam} size={32} tooltip={false} />
 }

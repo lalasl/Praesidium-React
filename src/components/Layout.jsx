@@ -16,7 +16,7 @@ function Melding() {
   const nieuw = useNieuweVersie()
   const basis = 'flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-5 py-2 text-center text-klein'
   if (nieuw && !bewaren) return (
-    <div className={`${basis} bg-info-zacht text-info`} role="status">
+    <div className={`${basis} bg-melding-zacht text-melding`} role="status">
       <span>Er staat een nieuwere versie van de app online ({versieNaam(nieuw)}).</span>
       <button onClick={() => window.location.reload()} className="inline-flex min-h-9 items-center font-semibold underline underline-offset-2">Nieuwste versie laden</button>
     </div>

@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
+import { Button } from '@astryxdesign/core/Button'
 import { Icoon } from './Icoon.jsx'
 import { useStore, isKlaar, mijnDeelKlaar, isVanMij } from '../data/store.jsx'
 import { kort, dagenTot } from '../data/datum.js'
@@ -27,8 +29,7 @@ export default function TaakRij({ t }) {
       <div className="flex min-h-15 items-center gap-3 border-b border-scheiding bg-goed-zacht px-4 py-2.5 last:border-b-0" role="status">
         <Icoon naam="check" size={18} className="text-goed" aria-hidden="true" />
         <span className="flex-1 text-basis">{t.wie.length > 1 ? 'Jouw deel is afgevinkt' : 'Afgevinkt'}</span>
-        <button onClick={() => zetKlaar(t.id, ik, false)}
-          className="min-h-11 text-sm font-semibold text-goed-sterk underline underline-offset-2">Ongedaan maken</button>
+        <Button variant="ghost" label="Ongedaan maken" onClick={() => zetKlaar(t.id, ik, false)} />
       </div>
     )
   }
@@ -36,10 +37,9 @@ export default function TaakRij({ t }) {
   return (
     <div className="flex min-h-15 items-center gap-3 border-b border-scheiding px-4 py-2.5 last:border-b-0">
       {mijn ? (
-        <button onClick={vink} aria-label={aan ? `${t.titel}: niet klaar` : `${t.titel}: afvinken`} aria-pressed={aan}
-          className={`flex size-6 shrink-0 items-center justify-center rounded-md border-2 ${aan ? 'border-club bg-club text-op-club' : 'border-zwak bg-vlak'}`}>
-          {aan && <Icoon naam="check" size={14} strokeWidth={3} aria-hidden="true" />}
-        </button>
+        <div className="flex size-6 shrink-0 items-center justify-center">
+          <CheckboxInput label={aan ? `${t.titel}: niet klaar` : `${t.titel}: afvinken`} isLabelHidden value={aan} onChange={vink} />
+        </div>
       ) : <span className="size-6 shrink-0" aria-hidden="true" />}
       <Link to={`/taken/${t.id}`} className="min-w-0 flex-1 text-ink no-underline">
         <span className={`block text-basis font-medium ${klaar ? 'text-muted line-through' : ''}`}>{t.titel}</span>
