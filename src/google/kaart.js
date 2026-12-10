@@ -66,6 +66,7 @@ export function taken(w, opm = []) {
       activiteit: tekst(r['Activiteit-ID']) || null,
       functie: tekst(r['Onderdeel']),
       door: tekst(r['Door']),
+      notitie: tekst(r['Notitie']),
       klaar: allesKlaar ? wie.slice() : namen(r['Klaar door']),
       afgerond: allesKlaar,
       opmerkingen: O.filter((o) => tekst(o['Taak-ID']) === id).map((o) => ({

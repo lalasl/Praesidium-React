@@ -51,8 +51,15 @@ export async function laadKopie(kopie, email) {
     naam: u.naam,
     functie: functies.filter((f) => f.wie.toLowerCase() === u.naam.toLowerCase()).map((f) => f.titel).join(', ') || u.rol,
   }))
-  // "Iedereen" = alle actieve leden van het praesidium; zo kan ieder zijn eigen deel afvinken.
-  const alleNamen = leden.map((l) => l.naam)
+  // Namen om een taak aan te geven, zoals in de huidige app: actieve leden (geen helpers),
+  // plus verantwoordelijken en helpers van de functies. Alfabetisch.
+  const N = new Map()
+  const zet = (n) => { n = String(n || '').trim(); if (n && !N.has(n.toLowerCase())) N.set(n.toLowerCase(), n) }
+  leden.forEach((l) => zet(l.naam))
+  functies.forEach((f) => { zet(f.wie); f.helpers.forEach(zet) })
+  const namen = [...N.values()].sort((a, b) => a.localeCompare(b, 'nl'))
+  // "Iedereen" = dezelfde namenlijst; zo kan ieder zijn eigen deel afvinken.
+  const alleNamen = namen
   const taken = K.taken(pr['Taken'], pr['Taakopmerkingen']).map((t) =>
     t.iedereen ? { ...t, wie: alleNamen.slice(), klaar: t.afgerond ? alleNamen.slice() : t.klaar } : t)
   const naam = kopie.naam
@@ -66,6 +73,7 @@ export async function laadKopie(kopie, email) {
     taken,
     functies,
     leden,
+    namen,
     liederen: K.liederen(pr['Liederen']),
     bonnetjes: [],
     kas: null,

@@ -17,7 +17,7 @@ export default function Zoeken() {
 
   const groepen = [
     { kop: 'Activiteiten', items: activiteiten.filter((a) => past(a.titel, a.plaats)).map((a) => ({ k: a.id, naar: '/kalender', icoon: CalendarDays, titel: a.titel, sub: `${kort(a.datum)}, ${a.plaats}` })) },
-    { kop: 'Taken', items: taken.filter((t) => past(t.titel, actNaam(t.activiteit), ...t.wie)).map((t) => ({ k: t.id, naar: `/taken/${t.id}`, icoon: CheckSquare, titel: t.titel, sub: `vóór ${kort(t.deadline)}` })) },
+    { kop: 'Taken', items: taken.filter((t) => past(t.titel, actNaam(t.activiteit), ...t.wie)).map((t) => ({ k: t.id, naar: `/taken/${t.id}`, icoon: CheckSquare, titel: t.titel, sub: t.deadline ? `vóór ${kort(t.deadline)}` : "" })) },
     { kop: 'Leden', items: leden.filter((l) => past(l.naam, l.functie)).map((l) => ({ k: l.naam, naar: '/meer', icoon: User, titel: l.naam, sub: l.functie })) },
     { kop: 'Liederen', items: liederen.filter((l) => past(l.titel)).map((l) => ({ k: l.id, naar: '/functie', icoon: Music, titel: l.titel, sub: [l.pagina && `p. ${l.pagina}`, l.nieuw && `nieuwe codex ${l.nieuw}`].filter(Boolean).join(', ') })) },
     { kop: 'Boekhouding', items: bonnetjes.filter((b) => past(b.winkel, actNaam(b.activiteit))).map((b) => ({ k: b.id, naar: '/functie', icoon: Receipt, titel: `Bonnetje ${b.winkel}, ${actNaam(b.activiteit) || ''}`, sub: `${eur(b.bedrag)}, ${b.status}` })) },

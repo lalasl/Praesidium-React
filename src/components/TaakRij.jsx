@@ -18,7 +18,7 @@ export default function TaakRij({ t }) {
   const aan = mijnDeelKlaar(t, ik)
   const klaar = isKlaar(t)
   const n = dagenTot(t.deadline)
-  const laat = !klaar && n < 0
+  const laat = !klaar && !!t.deadline && n < 0
 
   const vink = () => zetKlaar(t.id, ik, !aan)
 
@@ -48,7 +48,7 @@ export default function TaakRij({ t }) {
         </span>
       </Link>
       <span className={`whitespace-nowrap text-xs font-semibold ${laat ? 'text-red-700' : 'text-zinc-600'}`}>
-        {n === -1 ? 'gisteren' : n === 0 ? 'vandaag' : n === 1 ? 'morgen' : kort(t.deadline)}
+        {!t.deadline ? '' : n === -1 ? 'gisteren' : n === 0 ? 'vandaag' : n === 1 ? 'morgen' : kort(t.deadline)}
       </span>
     </div>
   )

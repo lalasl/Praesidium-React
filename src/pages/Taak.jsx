@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { Check, SendHorizontal } from 'lucide-react'
-import { useStore, isKlaar } from '../data/store.jsx'
+import { Link, useParams } from 'react-router-dom'
+import { Check, SendHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { useStore, isKlaar, magAanpassen } from '../data/store.jsx'
 import { Kaart, Label, Terug, Avatar, KopTussen } from '../components/ui.jsx'
 import { kort, tijdstip } from '../data/datum.js'
 
@@ -9,12 +9,25 @@ import { kort, tijdstip } from '../data/datum.js'
 // of met de terugknop van je gsm.
 export default function Taak() {
   const { id } = useParams()
-  const { ik, taken, activiteiten, leden, zetKlaar, voegOpmerkingToe, zetOpmerkingWeg } = useStore()
+  const store = useStore()
+  const { ik, alleTaken, activiteiten, leden, zetKlaar, voegOpmerkingToe, zetOpmerkingWeg, verwijderTaak } = store
   const [tekst, setTekst] = useState('')
-  const t = taken.find((x) => x.id === id)
+  const t = alleTaken.find((x) => x.id === id)
   if (!t) return <div><Terug naar="/taken">Taken</Terug><p>Deze taak bestaat niet (meer).</p></div>
 
   const act = activiteiten.find((a) => a.id === t.activiteit)
+  const mag = magAanpassen(t, store)
+
+  // Net verwijderd: op dezelfde plek "Ongedaan maken", zonder pop-up.
+  if (t.weg) return (
+    <div className="flex flex-col gap-4">
+      <Terug naar="/taken">Taken</Terug>
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-zinc-50 px-4 py-3" role="status">
+        <span className="flex-1 text-[15px]">Taak „{t.titel}” verwijderd.</span>
+        <button onClick={() => verwijderTaak(t.id, false)} className="min-h-11 text-[15px] font-semibold text-ink underline underline-offset-2">Ongedaan maken</button>
+      </div>
+    </div>
+  )
   const functie = (n) => leden.find((l) => l.naam.toLowerCase() === n.toLowerCase())?.functie
   const verstuur = (e) => {
     e.preventDefault()
@@ -30,7 +43,13 @@ export default function Taak() {
         <div className="mt-2 flex items-start gap-3">
           <div className="flex-1">
             <h1 className="m-0 text-2xl font-semibold tracking-tight">{t.titel}</h1>
-            <p className="m-0 mt-1 text-[13px] text-muted">{act ? `Voor ${act.titel}, ` : ''}vóór {kort(t.deadline)}</p>
+            <p className="m-0 mt-1 text-[13px] text-muted">{act ? `Voor ${act.titel}` : ''}{act && t.deadline ? ', ' : ''}{t.deadline ? `vóór ${kort(t.deadline)}` : ''}</p>
+            {t.notitie && <p className="m-0 mt-1 text-[13px] text-zinc-700">{t.notitie}</p>}
+            {mag && (
+              <Link to={`/taken/${t.id}/aanpassen`} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-club no-underline">
+                <Pencil size={15} aria-hidden="true" />Aanpassen
+              </Link>
+            )}
           </div>
           {t.wie.length > 1 && <Label toon={isKlaar(t) ? 'goed' : 'waarschuwing'}>{t.klaar.length} van {t.wie.length} klaar</Label>}
         </div>
@@ -91,6 +110,13 @@ export default function Taak() {
           </button>
         </form>
       </section>
+
+      {mag && (
+        <button onClick={() => verwijderTaak(t.id, true)}
+          className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-red-700 underline underline-offset-2">
+          <Trash2 size={15} aria-hidden="true" />Taak verwijderen
+        </button>
+      )}
     </div>
   )
 }

@@ -4,6 +4,7 @@ import Layout from './components/Layout.jsx'
 import Start from './pages/Start.jsx'
 import Taken from './pages/Taken.jsx'
 import Taak from './pages/Taak.jsx'
+import TaakBewerken from './pages/TaakBewerken.jsx'
 import Zoeken from './pages/Zoeken.jsx'
 import Kalender from './pages/Kalender.jsx'
 import Functie from './pages/Functie.jsx'
@@ -17,7 +18,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Start />} />
         <Route path="/taken" element={<Taken />} />
+        <Route path="/taken/nieuw" element={<TaakBewerken />} />
         <Route path="/taken/:id" element={<Taak />} />
+        <Route path="/taken/:id/aanpassen" element={<TaakBewerken />} />
         <Route path="/zoeken" element={<Zoeken />} />
         <Route path="/kalender" element={<Kalender />} />
         <Route path="/functie" element={<Functie />} />

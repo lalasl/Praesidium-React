@@ -21,7 +21,7 @@ export default function Start() {
   const volgende = activiteiten.filter((a) => a.datum >= vandaag())[0]
   const mijnOpen = taken.filter((t) => isVanMij(t, ik) && !isKlaar(t))
   const mijnRijen = taken.filter((t) => (isVanMij(t, ik) && !isKlaar(t)) || (isVanMij(t, ik) && net.includes(t.id)))
-  const teLaat = mijnOpen.filter((t) => t.deadline < vandaag())
+  const teLaat = mijnOpen.filter((t) => !!t.deadline && t.deadline < vandaag())
   const vanAnderen = taken.filter((t) => !isVanMij(t, ik) && !isKlaar(t))
   const todoBijVolgende = volgende ? taken.filter((t) => t.activiteit === volgende.id && !isKlaar(t)).length : 0
   const eur = (n) => new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR' }).format(n)

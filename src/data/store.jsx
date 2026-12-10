@@ -130,11 +130,51 @@ export function StoreProvider({ children }) {
     if (aan) netAan(id); else netUit(id)
     wijzigTaak(id, (t) => ({ ...t, afgerond: aan ? t.afgerond : false, klaar: aan ? [...new Set([...t.klaar, naam])] : t.klaar.filter((n) => n !== naam) }))
     if (data.modus !== 'echt') return
-    const kopie = data.kopie, alle = data.leden.map((l) => l.naam)
+    const kopie = data.kopie, alle = data.namen || data.leden.map((l) => l.naam)
     bewaar(async () => {
       const r = await S.zetTaakKlaar(kopie, id, naam, aan, alle)
       wijzigTaak(id, (t) => ({ ...t, ...r }))
     }, () => wijzigTaak(id, () => oud), aan ? 'Afvinken' : 'Ongedaan maken')
+  }
+
+  // ---------- taken toevoegen, aanpassen, verwijderen ----------
+  const sorteer = (L) => [...L].sort((a, b) => a.localeCompare(b, 'nl', { sensitivity: 'base' }))
+  const alleNamen = () => data.namen || data.leden.map((l) => l.naam)
+
+  // v = { titel, iedereen, wie, deadline, notitie, functie, activiteit (ID of null) }. Geeft het ID terug.
+  const bewaarTaak = (id, v) => {
+    const wie = v.iedereen ? alleNamen() : sorteer(v.wie)
+    const act = data.activiteiten.find((a) => a.id === v.activiteit) || null
+    const baas = isBaas(data)
+    if (!id) {
+      const nieuw = crypto.randomUUID ? crypto.randomUUID() : 'd' + Date.now()
+      const t = { id: nieuw, titel: v.titel, wie, iedereen: v.iedereen, deadline: v.deadline, activiteit: act?.id || null,
+        functie: v.functie || '', door: data.ik, notitie: v.notitie, klaar: [], afgerond: false, opmerkingen: [] }
+      setData((d) => ({ ...d, taken: [...d.taken, t] }))
+      if (data.modus === 'echt') {
+        const kopie = data.kopie, ik = data.ik
+        bewaar(() => S.nieuweTaak(kopie, { ...v, id: nieuw, activiteit: act }, ik),
+          () => setData((d) => ({ ...d, taken: d.taken.filter((x) => x.id !== nieuw) })), 'De nieuwe taak')
+      }
+      return nieuw
+    }
+    const oud = data.taken.find((t) => t.id === id)
+    if (!oud) return id
+    wijzigTaak(id, (t) => ({ ...t, titel: v.titel, wie, iedereen: v.iedereen, deadline: v.deadline, notitie: v.notitie,
+      functie: baas ? v.functie || '' : t.functie, klaar: t.klaar.filter((n) => wie.some((x) => x.toLowerCase() === n.toLowerCase())) }))
+    if (data.modus === 'echt') {
+      const kopie = data.kopie
+      bewaar(() => S.pasTaakAan(kopie, id, v, baas), () => wijzigTaak(id, () => oud), 'De aanpassing')
+    }
+    return id
+  }
+
+  // Verwijderen (weg = true) of terugzetten (weg = false).
+  const verwijderTaak = (id, weg) => {
+    wijzigTaak(id, (t) => ({ ...t, weg }))
+    if (data.modus !== 'echt') return
+    const kopie = data.kopie
+    bewaar(() => S.zetTaakWeg(kopie, id, weg), () => wijzigTaak(id, (t) => ({ ...t, weg: !weg })), weg ? 'Verwijderen' : 'Terugzetten')
   }
 
   const voegOpmerkingToe = (id, tekst) => {
@@ -162,6 +202,11 @@ export function StoreProvider({ children }) {
 
   const value = {
     ...data,
+    // Verwijderde taken verdwijnen uit alle lijsten; de taakpagina ziet ze nog (voor "Ongedaan maken").
+    taken: data.taken.filter((t) => !t.weg),
+    alleTaken: data.taken,
+    bewaarTaak,
+    verwijderTaak,
     status,
     kopieNodig,
     maakTestkopie,
@@ -189,4 +234,24 @@ export const useStore = () => useContext(Ctx)
 // Hulpjes voor taken
 export const isKlaar = (t) => !!t.afgerond || (t.wie.length > 0 && t.wie.every((n) => t.klaar.includes(n)))
 export const mijnDeelKlaar = (t, ik) => t.klaar.includes(ik)
+const zelfde = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase()
+
+// Praeses of vice-praeses (verantwoordelijke van die functie). In de voorbeeldversie: altijd.
+export function isBaas(d) {
+  if (d.modus !== 'echt') return true
+  return (d.functies || []).some((f) => ['praeses', 'vice'].includes(f.k) && f.wie && zelfde(f.wie, d.ik))
+}
+
+// Wie een taak mag aanpassen of verwijderen, zoals in de huidige app: de praeses en vice-praeses,
+// wie de taak gaf, en wie de functie van de taak beheert of erin meewerkt.
+export function magAanpassen(t, d) {
+  if (!t) return false
+  if (isBaas(d)) return true
+  if (t.door && zelfde(t.door, d.ik)) return true
+  const f = (d.functies || []).find((x) => x.k === t.functie)
+  if (!f) return false
+  if (zelfde(f.wie, d.ik) || f.helpers.some((h) => zelfde(h, d.ik))) return true
+  return f.rest === 'M'
+}
+
 export const isVanMij = (t, ik) => !!t.iedereen || t.wie.some((n) => n.toLowerCase() === String(ik).toLowerCase())

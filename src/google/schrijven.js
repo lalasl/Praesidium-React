@@ -106,3 +106,68 @@ export async function zetOpmerkingWeg(kopie, opmerkingId, weg) {
   const r = await zoekRij(id, 'Taakopmerkingen', 'Opmerking-ID', opmerkingId, ['Verwijderd'])
   await schrijfCellen(id, [...r.nieuw, r.cel('Verwijderd', weg ? 'ja' : '')])
 }
+
+// ---------- taken toevoegen, aanpassen, verwijderen ----------
+// Zelfde kolommen en formaat als de huidige app.
+const KOP_TAKEN = ['Taak-ID', 'Activiteit-ID', 'Activiteit', 'Taak', 'Wie', 'Deadline', 'Klaar', 'Klaar op', 'Notitie', 'Door', 'Tijdstip', 'Verwijderd', 'Testmodus', 'Onderdeel', 'Bron', 'Klaar door', 'Voorstel']
+const fdt = (d) => (d ? String(d).split('-').reverse().join('/') : '')
+
+// Namen altijd alfabetisch en zonder dubbels, zoals de huidige app ("Iedereen" blijft "Iedereen").
+export function wieTekst(iedereen, wie) {
+  if (iedereen) return 'Iedereen'
+  const L = []
+  wie.forEach((n) => { n = String(n || '').trim(); if (n && !L.some((x) => zelfde(x, n))) L.push(n) })
+  return L.sort((a, b) => a.localeCompare(b, 'nl', { sensitivity: 'base' })).join(', ')
+}
+
+// v = { titel, iedereen, wie, deadline, notitie, functie, activiteit: { id, titel, datum } | null }
+export async function nieuweTaak(kopie, v, door) {
+  const id = await controleer(kopie)
+  const w = await leesBlad(id, 'Taken')
+  const kop = (w[0] || []).map((k) => String(k ?? '').trim())
+  if (!kop.includes('Taak-ID')) throw new Error('Het tabblad Taken heeft niet de verwachte kolommen.')
+  const t = { id: v.id || nieuwId(), tijd: new Date().toISOString() }
+  const a = v.activiteit
+  const waarde = {
+    'Taak-ID': "'" + t.id, 'Activiteit-ID': a ? "'" + a.id : '',
+    Activiteit: cel(a ? a.titel + (a.datum ? ' (' + fdt(a.datum) + ')' : '') : ''),
+    Taak: cel(v.titel), Wie: cel(wieTekst(v.iedereen, v.wie)), Deadline: v.deadline || '',
+    Klaar: '', 'Klaar op': '', Notitie: cel(v.notitie || ''), Door: cel(door), Tijdstip: t.tijd,
+    Verwijderd: '', Testmodus: '', Onderdeel: v.functie || '', Bron: '', 'Klaar door': '', Voorstel: '',
+  }
+  // Ontbrekende kolommen achteraan in de kop zetten, zoals bij afvinken.
+  const extra = KOP_TAKEN.filter((k) => !kop.includes(k))
+  if (extra.length) {
+    await schrijfCellen(id, extra.map((k, i) => ({ tab: 'Taken', cel: kolom(kop.length + i) + '1', waarde: k })))
+    kop.push(...extra)
+  }
+  await voegRijToe(id, 'Taken', kop.map((k) => waarde[k] ?? ''))
+  return t
+}
+
+// Past een taak aan. "Klaar door" houdt enkel wie nog op de taak staat (zoals de huidige app).
+export async function pasTaakAan(kopie, taakId, v, metFunctie) {
+  const id = await controleer(kopie)
+  const nodig = ['Taak', 'Wie', 'Deadline', 'Notitie', 'Tijdstip', 'Klaar door', ...(metFunctie ? ['Onderdeel'] : [])]
+  const r = await zoekRij(id, 'Taken', 'Taak-ID', taakId, nodig)
+  const wie = v.iedereen ? null : v.wie
+  const door = namen(r.waarde('Klaar door')).filter((n) => !wie || wie.some((x) => zelfde(x, n)))
+  await schrijfCellen(id, [
+    ...r.nieuw,
+    r.cel('Taak', cel(v.titel)),
+    r.cel('Wie', cel(wieTekst(v.iedereen, v.wie))),
+    r.cel('Deadline', v.deadline || ''),
+    r.cel('Notitie', cel(v.notitie || '')),
+    r.cel('Klaar door', cel(door.join(', '))),
+    r.cel('Tijdstip', new Date().toISOString()),
+    ...(metFunctie ? [r.cel('Onderdeel', v.functie || '')] : []),
+  ])
+  return { klaarDoor: door }
+}
+
+// Verwijdert een taak (of zet ze terug met weg = false). Niets wordt gewist: "ja" bij Verwijderd.
+export async function zetTaakWeg(kopie, taakId, weg) {
+  const id = await controleer(kopie)
+  const r = await zoekRij(id, 'Taken', 'Taak-ID', taakId, ['Verwijderd', 'Tijdstip'])
+  await schrijfCellen(id, [...r.nieuw, r.cel('Verwijderd', weg ? 'ja' : ''), r.cel('Tijdstip', new Date().toISOString())])
+}

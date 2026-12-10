@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Plus } from 'lucide-react'
 import { useStore, isKlaar } from '../data/store.jsx'
 import { Kaart, Titel, Label } from '../components/ui.jsx'
 import { dagNaam, dagNr, maandKort, relatief, vandaag } from '../data/datum.js'
@@ -35,6 +36,10 @@ export default function Kalender() {
                 ))}
               </ul>
             )}
+            <Link to={`/taken/nieuw?activiteit=${encodeURIComponent(a.id)}`}
+              className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-club no-underline">
+              <Plus size={16} aria-hidden="true" />Taak toevoegen
+            </Link>
           </Kaart>
         )
       })}
