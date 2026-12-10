@@ -1,7 +1,7 @@
 import { NavLink, Link } from 'react-router-dom'
 import { Home, CalendarDays, CheckSquare, Star, Menu, Search, Bell } from 'lucide-react'
 import { useStore } from '../data/store.jsx'
-import { useNieuweVersie, versieTekst } from '../data/versie.js'
+import { useNieuweVersie, versieNaam } from '../data/versie.js'
 
 export const MENU = [
   { naar: '/', label: 'Start', icoon: Home },
@@ -17,7 +17,7 @@ function Melding() {
   const basis = 'flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-5 py-2 text-center text-[13px]'
   if (nieuw && !bewaren) return (
     <div className={`${basis} bg-blue-50 text-blue-900`} role="status">
-      <span>Er staat een nieuwere versie online (van {versieTekst(nieuw)}).</span>
+      <span>Er staat een nieuwere versie van de app online ({versieNaam(nieuw)}).</span>
       <button onClick={() => window.location.reload()} className="min-h-9 font-semibold underline underline-offset-2">Nieuwste versie laden</button>
     </div>
   )

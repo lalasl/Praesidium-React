@@ -7,7 +7,8 @@ import tailwindcss from '@tailwindcss/vite'
 // De app toont die bij Meer en vergelijkt ze met versie.json online, om te zien of er iets nieuwers is.
 let code = (process.env.GITHUB_SHA || '').slice(0, 7)
 if (!code) { try { code = execSync('git rev-parse --short HEAD').toString().trim() } catch { code = 'lokaal' } }
-const VERSIE = { code, tijd: new Date().toISOString() }
+// nr = het volgnummer van de bouw op GitHub (1, 2, 3, ...): dat is het versienummer dat de app toont.
+const VERSIE = { code, nr: Number(process.env.GITHUB_RUN_NUMBER) || 0, tijd: new Date().toISOString() }
 
 const versieBestand = {
   name: 'versie-bestand',
