@@ -100,7 +100,7 @@ function ZijMenu() {
 
 export default function Layout({ children }) {
   const { club } = useStore()
-  const kleur = /^#[0-9a-f]{6}$/i.test(club?.kleur || '') ? { '--color-club': club.kleur } : undefined
+  const kleur = /^#[0-9a-f]{6}$/i.test(club?.kleur || '') ? { '--color-accent': club.kleur } : undefined
   return (
     <div className="min-h-full" style={kleur}>
       <Melding />

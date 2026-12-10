@@ -20,29 +20,30 @@
 /* Ontwerptokens: de enige plek voor kleuren, lettergroottes en afrondingen.
    Elke kleur en maat in de schermen verwijst hiernaar (bv. bg-vlak, text-klein, rounded-veld).
    De clubkleur (--color-club) kan later per club ingesteld worden. */
-@theme {
-  --font-sans: "Instrument Sans", system-ui, sans-serif;
+/* De basiskleuren en het lettertype volgen het Astryx-thema (src/themes/club); de rest is van ons. */
+@theme inline {
+  --font-sans: var(--font-family-body);
 
   /* merk */
-  --color-club: #8b1e3f;
-  --color-club-soft: #f8eef1;
-  --color-op-club: #ffffff;          /* tekst op de clubkleur of op ink */
+  --color-club: var(--color-accent);
+  --color-club-soft: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  --color-op-club: var(--color-on-accent);          /* tekst op de clubkleur of op ink */
 
   /* tekst */
-  --color-ink: #18181b;
-  --color-tekst2: #3f3f46;           /* ondersteunende tekst */
-  --color-muted: #71717a;            /* bijschriften, tijdstippen */
+  --color-ink: var(--color-text-primary);
+  --color-tekst2: var(--color-text-secondary);           /* ondersteunende tekst */
+  --color-muted: var(--color-text-secondary);            /* bijschriften, tijdstippen */
   --color-zwak: #a1a1aa;             /* pijltjes, rand van een leeg vinkje */
   --color-uit: #61616a;              /* tekst op een uitgeschakelde knop */
 
   /* vlakken en lijnen */
-  --color-ground: #fafafa;           /* achtergrond van de pagina */
-  --color-vlak: #ffffff;             /* kaarten, velden, knoppen */
-  --color-vlak2: #f4f4f5;            /* grijs vlak: datumblok, neutraal label */
-  --color-zacht: #fafafa;            /* rustig vlak, hover op een rij */
-  --color-line: #e4e4e7;             /* rand van kaarten */
-  --color-scheiding: #f4f4f5;        /* lijn tussen rijen */
-  --color-veld: #d4d4d8;             /* rand van invulvelden */
+  --color-ground: var(--color-background-body);           /* achtergrond van de pagina */
+  --color-vlak: var(--color-background-card);             /* kaarten, velden, knoppen */
+  --color-vlak2: var(--color-background-muted);            /* grijs vlak: datumblok, neutraal label */
+  --color-zacht: var(--color-background-muted);            /* rustig vlak, hover op een rij */
+  --color-line: var(--color-border);             /* rand van kaarten */
+  --color-scheiding: var(--color-border);        /* lijn tussen rijen */
+  --color-veld: var(--color-border-control);             /* rand van invulvelden */
 
   /* toestanden: tekst, zacht vlak, label-vlak */
   --color-goed: #15803d;

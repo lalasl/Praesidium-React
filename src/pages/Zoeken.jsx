@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Icoon } from '../components/Icoon.jsx'
 import { useStore } from '../data/store.jsx'
-import { Kaart, LinkRij } from '../components/ui.jsx'
+import { Lijst, LinkRij } from '../components/ui.jsx'
 import { kort } from '../data/datum.js'
 
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -36,9 +36,9 @@ export default function Zoeken() {
       {groepen.map((g) => (
         <section key={g.kop} className="flex flex-col gap-1.5">
           <h2 className="m-0 px-1 text-xs font-semibold text-muted">{g.kop}</h2>
-          <Kaart className="overflow-hidden">
+          <Lijst>
             {g.items.map((it) => <LinkRij key={it.k} {...it} />)}
-          </Kaart>
+          </Lijst>
         </section>
       ))}
     </div>

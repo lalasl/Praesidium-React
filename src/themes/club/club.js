@@ -469,6 +469,12 @@ export const clubTheme = {
       "base": {
         "padding": "var(--spacing-3)"
       }
+    },
+    "toggle-button": {
+      "isPressed:true": {
+        "backgroundColor": "var(--color-accent)",
+        "color": "var(--color-on-accent)"
+      }
     }
   },
   __onDark: {

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useStore, isKlaar, isVanMij } from '../data/store.jsx'
 import { Kaart, Label, KopTussen } from '../components/ui.jsx'
 import TaakRij from '../components/TaakRij.jsx'
+import { List } from '@astryxdesign/core/List'
 import { vandaag, relatief, dagNaam, dagNr, maandKort } from '../data/datum.js'
 
 function Kasgrafiek({ waarden }) {
@@ -55,10 +56,9 @@ export default function Start() {
           {teLaat.length > 0 && <Label toon="fout">Te laat {teLaat.length}</Label>}
           <Label>Van anderen {vanAnderen.length}</Label>
         </div>
-        <Kaart className="overflow-hidden">
-          {mijnRijen.length ? mijnRijen.slice(0, 5).map((t) => <TaakRij key={t.id} t={t} />)
-            : <p className="m-0 p-4 text-basis text-muted">Je hebt geen open taken.</p>}
-        </Kaart>
+        {mijnRijen.length
+          ? <Kaart className="overflow-hidden px-2"><List hasDividers>{mijnRijen.slice(0, 5).map((t) => <TaakRij key={t.id} t={t} />)}</List></Kaart>
+          : <p className="m-0 p-4 text-basis text-muted">Je hebt geen open taken.</p>}
       </div>
 
       {kas && kas.length > 1 && <Kaart className="p-4">

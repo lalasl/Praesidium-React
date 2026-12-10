@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Icoon } from '../components/Icoon.jsx'
 import { useStore, isKlaar, magAanpassen } from '../data/store.jsx'
-import { Kaart, Label, Terug, Avatar, KopTussen, Knop } from '../components/ui.jsx'
+import { Label, Terug, Avatar, KopTussen, Knop, Lijst } from '../components/ui.jsx'
+import { ListItem } from '@astryxdesign/core/List'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { IconButton } from '@astryxdesign/core/IconButton'
 import { kort, tijdstip } from '../data/datum.js'
@@ -57,27 +58,20 @@ export default function Taak() {
         </div>
       </div>
 
-      <Kaart className="overflow-hidden">
+      <Lijst>
         {t.wie.map((n) => {
           const klaar = t.klaar.includes(n)
           const ikZelf = n.toLowerCase() === String(ik).toLowerCase()
           return (
-            <div key={n} className={`flex min-h-15 items-center gap-3 border-b border-scheiding px-4 py-2 last:border-b-0 ${ikZelf && klaar ? 'bg-goed-zacht' : ''}`}>
-              <Avatar naam={n} />
-              <span className="flex-1 text-basis">
-                {ikZelf ? 'Jij' : n} {functie(n) && <span className="text-klein text-muted">{functie(n)}</span>}
-              </span>
-              {ikZelf ? (
-                klaar
+            <ListItem key={n} startContent={<Avatar naam={n} />} label={ikZelf ? 'Jij' : n} description={functie(n) || undefined}
+              endContent={ikZelf
+                ? (klaar
                   ? <Knop soort="link" onClick={() => zetKlaar(t.id, ik, false)}>Ongedaan maken</Knop>
-                  : <Knop soort="hoofd" icoon="check" onClick={() => zetKlaar(t.id, ik, true)}>Klaar</Knop>
-              ) : (
-                <span className={`text-klein ${klaar ? 'font-semibold text-goed' : 'text-muted'}`}>{klaar ? 'Klaar' : 'Nog bezig'}</span>
-              )}
-            </div>
+                  : <Knop soort="hoofd" icoon="check" onClick={() => zetKlaar(t.id, ik, true)}>Klaar</Knop>)
+                : <span className={`text-klein ${klaar ? 'font-semibold text-goed' : 'text-muted'}`}>{klaar ? 'Klaar' : 'Nog bezig'}</span>} />
           )
         })}
-      </Kaart>
+      </Lijst>
 
       <section className="flex flex-col gap-2.5">
         <KopTussen>Opmerkingen</KopTussen>

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useStore, isKlaar, isVanMij } from '../data/store.jsx'
 import { Kaart, Titel } from '../components/ui.jsx'
 import TaakRij from '../components/TaakRij.jsx'
+import { TabList, Tab } from '@astryxdesign/core/TabList'
+import { List } from '@astryxdesign/core/List'
 import { vandaag } from '../data/datum.js'
 
 const FILTERS = [
@@ -27,22 +29,11 @@ export default function Taken() {
   return (
     <div className="flex flex-col gap-4">
       <Titel>Taken</Titel>
-      <div role="tablist" aria-label="Welke taken" className="flex flex-wrap gap-1.5">
-        {FILTERS.map(({ k, label }) => {
-          const n = taken.filter(sel[k]).length
-          const aan = f === k
-          return (
-            <button key={k} role="tab" aria-selected={aan} onClick={() => setF(k)}
-              className={`min-h-9 rounded-full px-3 text-klein font-semibold ${aan ? 'bg-ink text-op-club' : 'border border-line bg-vlak text-tekst2'}`}>
-              {label} {n}
-            </button>
-          )
-        })}
-      </div>
-      <Kaart className="overflow-hidden">
-        {L.length ? L.map((t) => <TaakRij key={t.id} t={t} />)
-          : <p className="m-0 p-4 text-basis text-muted">Niets in deze lijst.</p>}
-      </Kaart>
+      <TabList value={f} onChange={setF}>
+        {FILTERS.map(({ k, label }) => <Tab key={k} value={k} label={`${label} ${taken.filter(sel[k]).length}`} />)}
+      </TabList>
+      {L.length ? <Kaart className="overflow-hidden px-2"><List hasDividers>{L.map((t) => <TaakRij key={t.id} t={t} />)}</List></Kaart>
+        : <p className="m-0 p-4 text-basis text-muted">Niets in deze lijst.</p>}
     </div>
   )
 }

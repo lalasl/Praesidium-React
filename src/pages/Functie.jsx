@@ -1,6 +1,6 @@
 import { Icoon } from '../components/Icoon.jsx'
 import { useStore } from '../data/store.jsx'
-import { Kaart, Titel, LinkRij } from '../components/ui.jsx'
+import { Lijst, Titel, LinkRij } from '../components/ui.jsx'
 
 const ICOON = { quaestor: 'wallet', procantor: 'music', cantor: 'music', abactis: 'book-open', rp: 'megaphone', sport: 'trophy', dommor: 'scale', praeses: 'crown', vice: 'users' }
 
@@ -21,12 +21,12 @@ export default function Functie() {
   return (
     <div className="flex flex-col gap-4">
       <Titel sub="Elke functie krijgt hier haar eigen pagina. Die bouwen we stap voor stap om.">Functies</Titel>
-      <Kaart className="overflow-hidden">
+      <Lijst>
         {sorteer.map((f) => (
           <LinkRij key={f.k} naar="/functie" icoon={ICOON[f.k] || 'star'} titel={f.titel}
             sub={mijn(f) ? 'Jij bent verantwoordelijke' : f.wie ? `Verantwoordelijke: ${f.wie}` : 'Nog niemand aangeduid'} />
         ))}
-      </Kaart>
+      </Lijst>
     </div>
   )
 }

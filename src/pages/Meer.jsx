@@ -2,7 +2,8 @@ import { versieNaam, versieTekst } from '../data/versie.js'
 import { useState } from 'react'
 import { Icoon } from '../components/Icoon.jsx'
 import { useStore } from '../data/store.jsx'
-import { Kaart, Titel, Knop, Avatar } from '../components/ui.jsx'
+import { Kaart, Titel, Knop, Avatar, Lijst } from '../components/ui.jsx'
+import { ListItem } from '@astryxdesign/core/List'
 
 export default function Meer() {
   const { leden, herbegin, echt, ik, email, kopie, kopieNodig, maakTestkopie, vernieuwKopie, aanmelden, afmelden, herlaad, status, mappenNodig, mappenAanduiden, tochMaken, stopMappen } = useStore()
@@ -79,15 +80,9 @@ export default function Meer() {
       </Kaart>
 
       <h2 className="m-0 text-base font-semibold">Praesidium</h2>
-      <Kaart className="overflow-hidden">
-        {leden.map((l) => (
-          <div key={l.naam} className="flex min-h-14 items-center gap-3 border-b border-scheiding px-4 last:border-b-0">
-            <Avatar naam={l.naam} />
-            <span className="flex-1 text-basis">{l.naam}</span>
-            <span className="text-right text-klein text-muted">{l.functie}</span>
-          </div>
-        ))}
-      </Kaart>
+      <Lijst>
+        {leden.map((l) => <ListItem key={l.naam} startContent={<Avatar naam={l.naam} />} label={l.naam} endContent={<span className="text-klein text-muted">{l.functie}</span>} />)}
+      </Lijst>
 
       <h2 className="m-0 text-base font-semibold">Over deze app</h2>
       <Kaart className="flex flex-col gap-1 p-4 text-basis">

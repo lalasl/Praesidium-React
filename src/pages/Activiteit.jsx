@@ -4,6 +4,7 @@ import { Icoon } from '../components/Icoon.jsx'
 import { useStore, isKlaar, magActiviteit, vorigeMetTaken } from '../data/store.jsx'
 import { Kaart, Terug, KopTussen } from '../components/ui.jsx'
 import TaakRij from '../components/TaakRij.jsx'
+import { List } from '@astryxdesign/core/List'
 import { kort } from '../data/datum.js'
 
 // Pagina van één activiteit: gegevens, taken, taken toevoegen of overnemen. Geen pop-ups.
@@ -55,7 +56,7 @@ export default function Activiteit() {
           </div>
         )}
         {T.length > 0
-          ? <Kaart className="overflow-hidden">{T.map((t) => <TaakRij key={t.id} t={t} />)}</Kaart>
+          ? <Kaart className="overflow-hidden px-2"><List hasDividers>{T.map((t) => <TaakRij key={t.id} t={t} />)}</List></Kaart>
           : <p className="m-0 text-basis text-muted">Nog geen taken. Verdeel hier wie wat regelt, zodat niets vergeten wordt.</p>}
         <Link to={`/taken/nieuw?activiteit=${encodeURIComponent(a.id)}`} className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-club no-underline">
           <Icoon naam="plus" size={16} aria-hidden="true" />Taak toevoegen

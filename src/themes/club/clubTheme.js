@@ -14,4 +14,10 @@ export const clubTheme = defineTheme({
     '--font-family-body': '"Instrument Sans", system-ui, sans-serif',
     '--font-family-heading': '"Instrument Sans", system-ui, sans-serif',
   },
+  components: {
+    // Aangeduide personen ("Wie doet het?") in de clubkleur, zoals in de rest van de app.
+    'toggle-button': {
+      'isPressed:true': { backgroundColor: 'var(--color-accent)', color: 'var(--color-on-accent)' },
+    },
+  },
 });

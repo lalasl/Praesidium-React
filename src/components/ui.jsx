@@ -3,6 +3,7 @@ import { Icoon } from './Icoon.jsx'
 import { Button } from '@astryxdesign/core/Button'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Avatar as AxAvatar } from '@astryxdesign/core/Avatar'
+import { List, ListItem } from '@astryxdesign/core/List'
 
 // Bouwstenen die overal hetzelfde ogen. Pas je hier iets aan, dan verandert het in de hele app.
 
@@ -61,22 +62,16 @@ export function Terug({ naar, children }) {
   )
 }
 
-// Rij in een lijst die naar een andere pagina gaat
+// Lijst in een kader, en een rij die naar een andere pagina gaat (Astryx List en ListItem).
+export function Lijst({ children }) {
+  return <Kaart className="overflow-hidden px-2"><List hasDividers>{children}</List></Kaart>
+}
+
 export function LinkRij({ naar, icoon, titel, sub, rechts }) {
   return (
-    <Link to={naar} className="flex min-h-14 items-center gap-3 border-b border-scheiding px-4 py-2.5 text-ink no-underline last:border-b-0 hover:bg-zacht">
-      {icoon && (
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-vlak2">
-          <Icoon naam={icoon} size={16} />
-        </span>
-      )}
-      <span className="min-w-0 flex-1">
-        <span className="block text-basis font-medium">{titel}</span>
-        {sub && <span className="block text-xs text-muted">{sub}</span>}
-      </span>
-      {rechts}
-      <Icoon naam="chevron-right" size={16} className="text-zwak" aria-hidden="true" />
-    </Link>
+    <ListItem href={'#' + naar} label={titel} description={sub || undefined}
+      startContent={icoon ? <span className="flex size-8 items-center justify-center rounded-lg bg-vlak2"><Icoon naam={icoon} size={16} /></span> : undefined}
+      endContent={<span className="flex items-center gap-2">{rechts}<Icoon naam="chevron-right" size={16} className="text-zwak" /></span>} />
   )
 }
 

@@ -1,6 +1,7 @@
-import { Link } from 'react-router-dom'
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
 import { Button } from '@astryxdesign/core/Button'
+import { ListItem } from '@astryxdesign/core/List'
+import { useNavigate } from 'react-router-dom'
 import { Icoon } from './Icoon.jsx'
 import { useStore, isKlaar, mijnDeelKlaar, isVanMij } from '../data/store.jsx'
 import { kort, dagenTot } from '../data/datum.js'
@@ -16,6 +17,7 @@ export function wieTekst(t, ik) {
 // "Ongedaan maken" op dezelfde plek, zonder pop-up.
 export default function TaakRij({ t }) {
   const { ik, zetKlaar, net } = useStore()
+  const naar = useNavigate()
   const mijn = isVanMij(t, ik)
   const aan = mijnDeelKlaar(t, ik)
   const klaar = isKlaar(t)
@@ -24,32 +26,22 @@ export default function TaakRij({ t }) {
 
   const vink = () => zetKlaar(t.id, ik, !aan)
 
+  // Net afgevinkt: op dezelfde plek "Ongedaan maken", zonder pop-up.
   if (net.includes(t.id) && aan) {
     return (
-      <div className="flex min-h-15 items-center gap-3 border-b border-scheiding bg-goed-zacht px-4 py-2.5 last:border-b-0" role="status">
-        <Icoon naam="check" size={18} className="text-goed" aria-hidden="true" />
-        <span className="flex-1 text-basis">{t.wie.length > 1 ? 'Jouw deel is afgevinkt' : 'Afgevinkt'}</span>
-        <Button variant="ghost" label="Ongedaan maken" onClick={() => zetKlaar(t.id, ik, false)} />
-      </div>
+      <ListItem role="status" startContent={<Icoon naam="check" size={18} className="text-goed" />}
+        label={t.wie.length > 1 ? 'Jouw deel is afgevinkt' : 'Afgevinkt'} description={t.titel}
+        endContent={<Button variant="ghost" label="Ongedaan maken" onClick={() => zetKlaar(t.id, ik, false)} />} />
     )
   }
 
+  const wanneer = !t.deadline ? '' : n === -1 ? 'gisteren' : n === 0 ? 'vandaag' : n === 1 ? 'morgen' : kort(t.deadline)
   return (
-    <div className="flex min-h-15 items-center gap-3 border-b border-scheiding px-4 py-2.5 last:border-b-0">
-      {mijn ? (
-        <div className="flex size-6 shrink-0 items-center justify-center">
-          <CheckboxInput label={aan ? `${t.titel}: niet klaar` : `${t.titel}: afvinken`} isLabelHidden value={aan} onChange={vink} />
-        </div>
-      ) : <span className="size-6 shrink-0" aria-hidden="true" />}
-      <Link to={`/taken/${t.id}`} className="min-w-0 flex-1 text-ink no-underline">
-        <span className={`block text-basis font-medium ${klaar ? 'text-muted line-through' : ''}`}>{t.titel}</span>
-        <span className="block text-xs text-muted">
-          {wieTekst(t, ik)}{t.wie.length > 1 ? `: ${t.klaar.length} van ${t.wie.length} klaar` : ''}
-        </span>
-      </Link>
-      <span className={`whitespace-nowrap text-xs font-semibold ${laat ? 'text-fout' : 'text-tekst2'}`}>
-        {!t.deadline ? '' : n === -1 ? 'gisteren' : n === 0 ? 'vandaag' : n === 1 ? 'morgen' : kort(t.deadline)}
-      </span>
-    </div>
+    <ListItem
+      startContent={mijn ? <CheckboxInput label={aan ? `${t.titel}: niet klaar` : `${t.titel}: afvinken`} isLabelHidden value={aan} onChange={vink} /> : null}
+      label={<span className={klaar ? 'text-muted line-through' : ''}>{t.titel}</span>}
+      description={`${wieTekst(t, ik)}${t.wie.length > 1 ? `: ${t.klaar.length} van ${t.wie.length} klaar` : ''}`}
+      endContent={wanneer ? <span className={`whitespace-nowrap text-xs font-semibold ${laat ? 'text-fout' : 'text-tekst2'}`}>{wanneer}</span> : null}
+      onClick={() => naar(`/taken/${t.id}`)} />
   )
 }
