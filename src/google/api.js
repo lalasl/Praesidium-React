@@ -36,3 +36,44 @@ export async function leesTabs(id, tabs) {
   ;(r.valueRanges || []).forEach((v, i) => { uit[L[i]] = v.values || [] })
   return uit
 }
+
+// ---------- eigen instellingen van deze app ----------
+// Bewaard in een apart bestand in de verborgen app-map. Het bestand van de huidige app (clubs.json) wordt nooit aangepast.
+const CFG = 'pr2-config.json'
+
+async function cfgBestand() {
+  const l = await vraag('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' + encodeURIComponent(`name='${CFG}'`) + '&fields=files(id)')
+  return (l.files || [])[0]?.id || ''
+}
+
+export async function leesInstellingen() {
+  const id = await cfgBestand()
+  if (!id) return {}
+  try { return await vraag(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`) } catch { return {} }
+}
+
+export async function bewaarInstellingen(o) {
+  const id = await cfgBestand(), body = JSON.stringify({ v: 1, ...o })
+  if (id) return vraag(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body })
+  const bd = 'pr2' + Date.now()
+  const mp = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: CFG, parents: ['appDataFolder'] })}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`
+  return vraag('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + bd }, body: mp })
+}
+
+// ---------- testkopie ----------
+export const maakMap = (naam) =>
+  vraag('https://www.googleapis.com/drive/v3/files?fields=id,webViewLink', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: naam, mimeType: 'application/vnd.google-apps.folder' }),
+  })
+
+export const kopieer = (id, naam, map) =>
+  vraag(`https://www.googleapis.com/drive/v3/files/${id}/copy?fields=id`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: naam, ...(map ? { parents: [map] } : {}) }),
+  })
+
+export const naarPrullenbak = (id) =>
+  vraag(`https://www.googleapis.com/drive/v3/files/${id}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }),
+  }).catch(() => null)

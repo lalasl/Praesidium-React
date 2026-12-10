@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { useStore } from '../data/store.jsx'
 import { Kaart, Titel, Knop, Avatar } from '../components/ui.jsx'
 
 export default function Meer() {
-  const { leden, herbegin, echt, ik, email, club, clubs, kiesClub, aanmelden, afmelden, herlaad, status } = useStore()
+  const { leden, herbegin, echt, ik, email, kopie, kopieNodig, maakTestkopie, vernieuwKopie, aanmelden, afmelden, herlaad, status } = useStore()
+  const [keuze, setKeuze] = useState('')
   return (
     <div className="flex flex-col gap-4">
       <Titel>Meer</Titel>
@@ -10,21 +12,32 @@ export default function Meer() {
       <Kaart className="flex flex-col items-start gap-3 p-4">
         <h2 className="m-0 text-base font-semibold">Je account</h2>
         {echt ? (<>
-          <p className="m-0 text-[15px]">Aangemeld als <b>{ik}</b> <span className="text-muted">({email})</span> bij <b>{club.naam}</b>.</p>
-          {clubs && clubs.length > 1 && (
+          <p className="m-0 text-[15px]">Aangemeld als <b>{ik}</b> <span className="text-muted">({email})</span>.</p>
+          <p className="m-0 text-[15px]">Je werkt met een <b>testkopie</b> van {kopie.naam}, gemaakt op {new Date(kopie.gemaakt).toLocaleString('nl-BE', { dateStyle: 'medium', timeStyle: 'short' })}. De echte spreadsheets van de huidige app worden niet gebruikt en niet aangepast.</p>
+          <div className="flex flex-wrap gap-2">
+            {kopie.link && <a href={kopie.link} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-xl border border-line bg-white px-4 text-[15px] font-semibold text-ink no-underline">Testkopie openen in Drive</a>}
+            <Knop soort="rand" onClick={herlaad} disabled={status.bezig}>Opnieuw inlezen</Knop>
+            <Knop soort="rand" onClick={vernieuwKopie} disabled={status.bezig}>Kopie vernieuwen</Knop>
+            <Knop soort="rand" onClick={afmelden}>Afmelden</Knop>
+          </div>
+          <p className="m-0 text-[13px] text-muted">„Kopie vernieuwen” maakt een nieuwe kopie met de gegevens van vandaag. De vorige gaat naar de prullenbak van je Drive, waar je ze nog 30 dagen kunt terughalen.</p>
+        </>) : kopieNodig ? (<>
+          <p className="m-0 text-[15px]">Je bent aangemeld als <b>{kopieNodig.email}</b>. Deze nieuwe versie werkt niet met de echte gegevens, maar met een <b>testkopie in je eigen Drive</b>. De echte spreadsheets worden daarvoor één keer gelezen en nooit aangepast.</p>
+          {kopieNodig.clubs.length > 1 && (
             <label className="flex w-full flex-col gap-1 text-[13px] text-muted">
-              Club
-              <select value={club.id} onChange={(e) => kiesClub(e.target.value)} className="h-11 rounded-[10px] border border-zinc-300 bg-white px-3 text-[15px] text-ink">
-                {clubs.map((c) => <option key={c.gid} value={c.gid}>{c.name || 'Club'}</option>)}
+              Van welke club?
+              <select value={keuze} onChange={(e) => setKeuze(e.target.value)} className="h-11 rounded-[10px] border border-zinc-300 bg-white px-3 text-[15px] text-ink">
+                {kopieNodig.clubs.map((c) => <option key={c.gid} value={c.gid}>{c.name || 'Club'}</option>)}
               </select>
             </label>
           )}
           <div className="flex flex-wrap gap-2">
-            <Knop soort="rand" onClick={herlaad} disabled={status.bezig}>Gegevens vernieuwen</Knop>
+            <Knop onClick={() => maakTestkopie(keuze)} disabled={status.bezig || !kopieNodig.clubs.length}>Testkopie maken</Knop>
             <Knop soort="rand" onClick={afmelden}>Afmelden</Knop>
           </div>
+          {!kopieNodig.clubs.length && <p className="m-0 text-[13px] text-red-800">Er is geen club gevonden bij dit account. Open eerst één keer de huidige app met dit account.</p>}
         </>) : (<>
-          <p className="m-0 text-[15px]">Je ziet nu voorbeeldgegevens met verzonnen namen. Meld je aan met hetzelfde Google-account als in de huidige app om je eigen club te zien.</p>
+          <p className="m-0 text-[15px]">Je ziet nu voorbeeldgegevens met verzonnen namen. Meld je aan met hetzelfde Google-account als in de huidige app. Daarna maak je een testkopie van je club in je eigen Drive; de echte gegevens blijven onaangeroerd.</p>
           <Knop onClick={aanmelden} disabled={status.bezig}>Aanmelden met Google</Knop>
         </>)}
       </Kaart>

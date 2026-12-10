@@ -1,12 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import * as demo from './demo.js'
 import { haalToken, afmelden as gAfmelden, heeftToken } from '../google/auth.js'
-import { laadClub } from '../google/laden.js'
+import { voorbereiden, maakKopie, laadKopie } from '../google/laden.js'
 
 // Alles wat deze app in de browser bewaart, krijgt het voorvoegsel "pr2:".
 // Zo botst het nooit met de huidige app, die op hetzelfde adres draait.
 const KEY_DEMO = 'pr2:taken'
-const KEY_CLUB = 'pr2:club'
 
 function laadDemo() {
   let taken = demo.taken
@@ -21,7 +20,8 @@ const Ctx = createContext(null)
 
 export function StoreProvider({ children }) {
   const [data, setData] = useState(laadDemo)
-  const [status, setStatus] = useState({ bezig: false, fout: '' })
+  const [status, setStatus] = useState({ bezig: false, fout: '', tekst: '' })
+  const [kopieNodig, setKopieNodig] = useState(null)
 
   useEffect(() => {
     if (data.modus !== 'demo') return
@@ -29,17 +29,53 @@ export function StoreProvider({ children }) {
   }, [data])
 
   const laad = useCallback(async (interactief) => {
-    setStatus({ bezig: true, fout: '' })
+    setStatus({ bezig: true, fout: '', tekst: 'Gegevens van je testkopie laden…' })
     try {
       if (interactief) await haalToken({ hint: localStorage.getItem('pr2:hint') || '' })
-      const d = await laadClub(localStorage.getItem(KEY_CLUB) || '')
-      try { localStorage.setItem(KEY_CLUB, d.club.id); localStorage.setItem('pr2:hint', d.email) } catch { /* niets */ }
-      setData(d)
-      setStatus({ bezig: false, fout: '' })
+      const v = await voorbereiden()
+      try { localStorage.setItem('pr2:hint', v.email) } catch { /* niets */ }
+      if (!v.kopie) {
+        setKopieNodig({ clubs: v.clubs, email: v.email })
+        setStatus({ bezig: false, fout: '', tekst: '' })
+        return
+      }
+      setKopieNodig(null)
+      setData(await laadKopie(v.kopie, v.email))
+      setStatus({ bezig: false, fout: '', tekst: '' })
     } catch (e) {
-      setStatus({ bezig: false, fout: e.message || String(e) })
+      setStatus({ bezig: false, fout: e.message || String(e), tekst: '' })
     }
   }, [])
+
+  const maakTestkopie = useCallback(async (gid) => {
+    const clubs = kopieNodig?.clubs || []
+    const club = clubs.find((c) => c.gid === gid) || clubs[0]
+    if (!club) return setStatus({ bezig: false, fout: 'Er is geen club gevonden bij dit Google-account. Open eerst één keer de huidige app met dit account.', tekst: '' })
+    setStatus({ bezig: true, fout: '', tekst: 'Testkopie maken in je Drive…' })
+    try {
+      const kopie = await maakKopie(club)
+      setKopieNodig(null)
+      setData(await laadKopie(kopie, kopieNodig.email))
+      setStatus({ bezig: false, fout: '', tekst: '' })
+    } catch (e) {
+      setStatus({ bezig: false, fout: e.message || String(e), tekst: '' })
+    }
+  }, [kopieNodig])
+
+  const vernieuwKopie = useCallback(async () => {
+    if (data.modus !== 'echt') return
+    setStatus({ bezig: true, fout: '', tekst: 'Nieuwe testkopie maken…' })
+    try {
+      const v = await voorbereiden()
+      const club = v.clubs.find((c) => c.gid === data.kopie.bron)
+      if (!club) throw new Error('De oorspronkelijke club is niet meer gevonden.')
+      const kopie = await maakKopie(club, data.kopie)
+      setData(await laadKopie(kopie, v.email))
+      setStatus({ bezig: false, fout: '', tekst: '' })
+    } catch (e) {
+      setStatus({ bezig: false, fout: e.message || String(e), tekst: '' })
+    }
+  }, [data])
 
   // Nog aangemeld in dit tabblad? Dan meteen de echte gegevens laden.
   useEffect(() => { if (heeftToken()) laad(false) }, [laad])
@@ -49,11 +85,13 @@ export function StoreProvider({ children }) {
   const value = {
     ...data,
     status,
+    kopieNodig,
+    maakTestkopie,
+    vernieuwKopie,
     echt: data.modus === 'echt',
     aanmelden: () => laad(true),
     herlaad: () => laad(false),
-    kiesClub: (id) => { try { localStorage.setItem(KEY_CLUB, id) } catch { /* niets */ } laad(false) },
-    afmelden: () => { gAfmelden(); try { localStorage.removeItem(KEY_CLUB) } catch { /* niets */ } setData(laadDemo()) },
+    afmelden: () => { gAfmelden(); setKopieNodig(null); setData(laadDemo()) },
     // In de voorbeeldversie werkt afvinken en reageren al; met echte gegevens nog niet (enkel lezen).
     zetKlaar: (id, naam, aan) =>
       wijzigTaak(id, (t) => ({ ...t, klaar: aan ? [...new Set([...t.klaar, naam])] : t.klaar.filter((n) => n !== naam) })),

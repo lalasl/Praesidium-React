@@ -11,16 +11,22 @@ export const MENU = [
 ]
 
 function Melding() {
-  const { echt, status, aanmelden } = useStore()
+  const { echt, status, aanmelden, kopieNodig } = useStore()
   const basis = 'flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-5 py-2 text-center text-[13px]'
-  if (status.bezig) return <div className={`${basis} bg-zinc-100 text-zinc-700`} role="status">Gegevens van je club laden…</div>
+  if (status.bezig) return <div className={`${basis} bg-zinc-100 text-zinc-700`} role="status">{status.tekst || 'Even geduld…'}</div>
   if (status.fout) return (
     <div className={`${basis} bg-red-50 text-red-900`} role="alert">
       <span>{status.fout}</span>
       <button onClick={aanmelden} className="min-h-9 font-semibold underline underline-offset-2">Opnieuw aanmelden</button>
     </div>
   )
-  if (echt) return <div className={`${basis} bg-amber-50 text-amber-900`}>Nieuwe versie in opbouw. Je ziet je echte gegevens; aanpassen doe je voorlopig in de huidige app.</div>
+  if (kopieNodig) return (
+    <div className={`${basis} bg-amber-50 text-amber-900`}>
+      <span>Aangemeld. Maak nog een testkopie van je club om verder te gaan.</span>
+      <Link to="/meer" className="min-h-9 font-semibold text-amber-900 underline underline-offset-2">Testkopie maken</Link>
+    </div>
+  )
+  if (echt) return <div className={`${basis} bg-amber-50 text-amber-900`}>Nieuwe versie in opbouw. Je werkt met een testkopie in je eigen Drive; de echte gegevens blijven onaangeroerd.</div>
   return (
     <div className={`${basis} bg-amber-50 text-amber-900`}>
       <span>Je ziet voorbeeldgegevens.</span>
