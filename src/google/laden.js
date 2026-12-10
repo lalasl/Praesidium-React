@@ -2,6 +2,7 @@ import { gebruiker, mijnClubs, leesTabs, leesInstellingen, bewaarInstellingen, s
 import { verken, bouw } from './testkopie.js'
 import { kiesMappen } from './kiezer.js'
 import * as K from './kaart.js'
+import { TABBLADEN } from '../data/modules.js'
 
 // Deze versie werkt NOOIT met de spreadsheets van de huidige app. Ze werkt met een testkopie
 // in je eigen Drive. De echte spreadsheets worden enkel gelezen op het moment dat je de kopie maakt.
@@ -44,6 +45,7 @@ export async function laadKopie(kopie, email) {
     throw e
   }
   let pr = { Activiteiten: [], Taken: [], Taakopmerkingen: [], Onderdelen: [], Liederen: [] }
+  TABBLADEN.forEach((t) => { pr[t] = [] })
   if (kopie.pgid) pr = await leesTabs(kopie.pgid, Object.keys(pr))
 
   const functies = K.functies(pr['Onderdelen'])
@@ -75,6 +77,8 @@ export async function laadKopie(kopie, email) {
     leden,
     namen,
     liederen: K.liederen(pr['Liederen']),
+    // Alle lijsten per functie (zie data/modules.js), als rijen met kolomnamen.
+    tabellen: Object.fromEntries(TABBLADEN.map((t) => [t, K.tabel(pr[t])])),
     bonnetjes: [],
     kas: null,
     geladen: Date.now(),

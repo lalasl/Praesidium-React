@@ -5,6 +5,8 @@ import { Lijst, Titel, LinkRij } from '../components/ui.jsx'
 const ICOON = { quaestor: 'wallet', procantor: 'music', cantor: 'music', abactis: 'book-open', rp: 'megaphone', sport: 'trophy', dommor: 'scale', praeses: 'crown', vice: 'users' }
 
 const VOORBEELD = [
+  { k: 'praeses', titel: 'Praeses', uitleg: 'Leidt de club en het praesidium', wie: 'Jan Peeters' },
+  { k: 'vice', titel: 'Vice-praeses', uitleg: 'Schachten, opdrachten, doop', wie: '' },
   { k: 'quaestor', titel: 'Quaestor', uitleg: 'Boekhouding, bonnetjes, schulden', wie: 'Pim' },
   { k: 'procantor', titel: 'Procantor', uitleg: 'Liederen, cantusprogramma', wie: 'Lynx' },
   { k: 'abactis', titel: 'Ab-actis', uitleg: 'Verslagen, communicatie', wie: 'Lies Janssens' },
@@ -20,10 +22,10 @@ export default function Functie() {
   const sorteer = [...L].sort((a, b) => (mijn(b) ? 1 : 0) - (mijn(a) ? 1 : 0))
   return (
     <div className="flex flex-col gap-4">
-      <Titel sub="Elke functie krijgt hier haar eigen pagina. Die bouwen we stap voor stap om.">Functies</Titel>
+      <Titel sub="Elke functie heeft haar eigen pagina met lijsten, overzichten en taken.">Functies</Titel>
       <Lijst>
         {sorteer.map((f) => (
-          <LinkRij key={f.k} naar="/functie" icoon={ICOON[f.k] || 'star'} titel={f.titel}
+          <LinkRij key={f.k} naar={`/functie/${f.k}`} icoon={ICOON[f.k] || 'star'} titel={f.titel}
             sub={mijn(f) ? 'Jij bent verantwoordelijke' : f.wie ? `Verantwoordelijke: ${f.wie}` : 'Nog niemand aangeduid'} />
         ))}
       </Lijst>

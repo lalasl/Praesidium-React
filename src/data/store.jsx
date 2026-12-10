@@ -3,6 +3,7 @@ import * as demo from './demo.js'
 import { haalToken, afmelden as gAfmelden, heeftToken } from '../google/auth.js'
 import { voorbereiden, verkenKopie, duidMappenAan, bouwKopie, laadKopie } from '../google/laden.js'
 import * as S from '../google/schrijven.js'
+import { LIJSTEN } from './modules.js'
 
 // Alles wat deze app in de browser bewaart, krijgt het voorvoegsel "pr2:".
 // Zo botst het nooit met de huidige app, die op hetzelfde adres draait.
@@ -244,6 +245,53 @@ export function StoreProvider({ children }) {
       () => setData((d) => ({ ...d, taken: d.taken.map((t) => (ids.includes(t.id) ? { ...t, weg: false } : t)) })), 'Ongedaan maken')
   }
 
+  // ---------- algemene lijsten per functie (data/modules.js) ----------
+  const wijzigTab = (tab, fn) => setData((d) => ({ ...d, tabellen: { ...(d.tabellen || {}), [tab]: fn((d.tabellen || {})[tab] || []) } }))
+
+  // sleutel: bv. 'sch'; id: null voor een nieuwe rij; waarden: kolomnaam → tekst. Geeft het ID terug.
+  const bewaarRij = (sleutel, id, waarden) => {
+    const L = LIJSTEN[sleutel]
+    if (!id) {
+      const nieuw = nieuwId(), nu = new Date().toISOString()
+      const extra = L.bijNieuw ? L.bijNieuw(nu) : {}
+      const rij = { ...waarden, ...extra, [L.id]: nieuw, Door: data.ik, Tijdstip: nu }
+      wijzigTab(L.tab, (R) => [...R, rij])
+      if (data.modus === 'echt') {
+        const kopie = data.kopie, ik = data.ik
+        bewaar(() => S.nieuweRij(kopie, L, nieuw, { ...waarden, ...extra }, ik),
+          () => wijzigTab(L.tab, (R) => R.filter((r) => r[L.id] !== nieuw)), `Nieuwe ${L.enkel}`)
+      }
+      return nieuw
+    }
+    const oud = ((data.tabellen || {})[L.tab] || []).find((r) => r[L.id] === id)
+    wijzigTab(L.tab, (R) => R.map((r) => (r[L.id] === id ? { ...r, ...waarden } : r)))
+    if (data.modus === 'echt') {
+      const kopie = data.kopie
+      bewaar(() => S.pasRijAan(kopie, L, id, waarden), () => wijzigTab(L.tab, (R) => R.map((r) => (r[L.id] === id ? oud : r))), 'De aanpassing')
+    }
+    return id
+  }
+
+  const verwijderRij = (sleutel, id, weg) => {
+    const L = LIJSTEN[sleutel]
+    wijzigTab(L.tab, (R) => R.map((r) => (r[L.id] === id ? { ...r, _weg: weg } : r)))
+    if (data.modus !== 'echt') return
+    const kopie = data.kopie
+    bewaar(() => S.zetRijWeg(kopie, L, id, weg), () => wijzigTab(L.tab, (R) => R.map((r) => (r[L.id] === id ? { ...r, _weg: !weg } : r))), weg ? 'Verwijderen' : 'Terugzetten')
+  }
+
+  // Aanwezigheid van schachten op een activiteit: kaart = {schacht-ID: 'a'|'v'|'x'}
+  const zetAanwezigheid = (actId, kaart) => {
+    const act = data.activiteiten.find((a) => a.id === actId)
+    if (!act) return
+    const tab = 'Schachten aanwezig'
+    const oud = ((data.tabellen || {})[tab] || []).find((r) => r['Activiteit-ID'] === actId)
+    wijzigTab(tab, (R) => oud ? R.map((r) => (r['Activiteit-ID'] === actId ? { ...r, Aanwezigheid: JSON.stringify(kaart) } : r)) : [...R, { 'Activiteit-ID': actId, Aanwezigheid: JSON.stringify(kaart) }])
+    if (data.modus !== 'echt') return
+    const kopie = data.kopie
+    bewaar(() => S.zetAanwezigheid(kopie, act, kaart), () => wijzigTab(tab, (R) => oud ? R.map((r) => (r['Activiteit-ID'] === actId ? oud : r)) : R.filter((r) => r['Activiteit-ID'] !== actId)), 'Aanwezigheid')
+  }
+
   const voegOpmerkingToe = (id, tekst) => {
     const taak = data.taken.find((t) => t.id === id)
     if (!taak) return
@@ -272,6 +320,10 @@ export function StoreProvider({ children }) {
     // Verwijderde taken verdwijnen uit alle lijsten; de taakpagina ziet ze nog (voor "Ongedaan maken").
     taken: data.taken.filter((t) => !t.weg),
     alleTaken: data.taken,
+    tabellen: data.tabellen || {},
+    bewaarRij,
+    verwijderRij,
+    zetAanwezigheid,
     activiteiten: data.activiteiten.filter((a) => !a.weg),
     alleActiviteiten: data.activiteiten,
     bewaarActiviteit,
@@ -338,5 +390,18 @@ export function vorigeMetTaken(a, d) {
   return d.activiteiten.filter((x) => x.id !== a.id && x.datum && x.datum < (a.datum || '9') && sleutel(x.titel) === k
     && d.taken.some((t) => t.activiteit === x.id)).pop() || null
 }
+
+// Rechten in een functie, zoals de huidige app: B (beheert: verantwoordelijke, praeses, vice),
+// M (werkt mee: helpers, of iedereen als de functie zo staat), anders enkel kijken.
+export function niveau(k, d) {
+  if (d.modus !== 'echt') return 'B'
+  if (isBaas(d)) return 'B'
+  const f = (d.functies || []).find((x) => x.k === k)
+  if (!f) return 'K'
+  if (f.wie && zelfde(f.wie, d.ik)) return 'B'
+  if (f.helpers.some((h) => zelfde(h, d.ik))) return 'M'
+  return ['S', 'K', 'M'].includes(f.rest) ? f.rest : 'K'
+}
+export const magBewerken = (k, d) => ['B', 'M'].includes(niveau(k, d))
 
 export const isVanMij = (t, ik) => !!t.iedereen || t.wie.some((n) => n.toLowerCase() === String(ik).toLowerCase())

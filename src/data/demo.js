@@ -39,3 +39,23 @@ export const bonnetjes = [
 ]
 
 export const kas = [840, 905, 880, 990, 1040, 1095, 1152]
+
+// Voorbeeldrijen voor de lijsten per functie (verzonnen namen), in dezelfde kolommen als de spreadsheet.
+export const tabellen = {
+  Schachten: [
+    { 'Schacht-ID': 's1', Naam: 'Bram', Peter: 'Lynx', Jaar: '1', Status: 'schacht', Liederen: '{"l1":1}' },
+    { 'Schacht-ID': 's2', Naam: 'Fien', Peter: 'Pim', Jaar: '1', Status: 'schacht', Liederen: '{"l1":1,"l2":1}' },
+    { 'Schacht-ID': 's3', Naam: 'Wout', Peter: 'Jan Peeters', Jaar: '1', Status: 'schacht', Liederen: '' },
+  ],
+  Liederen: [
+    { 'Lied-ID': 'l1', Titel: 'Gaudeamus igitur', Nummer: '12', Categorie: 'Klassiekers', Verplicht: 'ja' },
+    { 'Lied-ID': 'l2', Titel: 'Io vivat', Nummer: '1', Categorie: 'Klassiekers', Verplicht: 'ja' },
+    { 'Lied-ID': 'l3', Titel: 'Stille nacht (studentikoos)', Nummer: '214', Categorie: 'Kerst', Verplicht: '' },
+  ],
+  Sponsors: [
+    { 'Sponsor-ID': 'sp1', Naam: 'Bakkerij Het Gouden Brood', Contactpersoon: 'Mevr. Claes', Status: 'gevraagd', 'Wat ze geven': 'Broodjes voor de cantus', 'Opvolgen op': '2026-12-15' },
+  ],
+  Regels: [
+    { 'Regel-ID': 'r1', Categorie: 'Cantus', Regel: 'Niet spreken tijdens een lied', Uitleg: 'Wie spreekt, krijgt een straf van de senior.', Volgorde: '1' },
+  ],
+}

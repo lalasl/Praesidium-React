@@ -248,3 +248,50 @@ export async function zetTakenWeg(kopie, taakIds, weg) {
   const id = await controleer(kopie)
   await zetVerwijderd(id, 'Taken', 'Taak-ID', taakIds, weg)
 }
+
+// ---------- algemene lijsten (zie data/modules.js) ----------
+// waarden: kolomnaam → al omgezette waarde (tekst, 'ja', datum, ...). ID's krijgen een ' ervoor, zoals de huidige app.
+export async function nieuweRij(kopie, lijst, id, waarden, door) {
+  const sid = await controleer(kopie)
+  const nu = new Date().toISOString()
+  const rij = { [lijst.id]: "'" + id, Door: cel(door), Tijdstip: nu, Verwijderd: '', Testmodus: '' }
+  for (const [k, v] of Object.entries(waarden)) rij[k] = typeof v === 'string' ? cel(v) : v
+  const tabs = await tabbladen(sid)
+  if (!tabs.includes(lijst.tab)) await maakTab(sid, lijst.tab, lijst.kop)
+  await voegToeOpNaam(sid, lijst.tab, lijst.kop, [rij])
+}
+
+export async function pasRijAan(kopie, lijst, id, waarden) {
+  const sid = await controleer(kopie)
+  const r = await zoekRij(sid, lijst.tab, lijst.id, id, [...Object.keys(waarden), 'Tijdstip'])
+  await schrijfCellen(sid, [
+    ...r.nieuw,
+    ...Object.entries(waarden).map(([k, v]) => r.cel(k, typeof v === 'string' ? cel(v) : v)),
+    r.cel('Tijdstip', new Date().toISOString()),
+  ])
+}
+
+export async function zetRijWeg(kopie, lijst, id, weg) {
+  const sid = await controleer(kopie)
+  await zetVerwijderd(sid, lijst.tab, lijst.id, [id], weg)
+}
+
+// Aanwezigheid van schachten: één rij per activiteit met een JSON {schacht-ID: 'a'|'v'|'x'}.
+export async function zetAanwezigheid(kopie, act, kaart) {
+  const sid = await controleer(kopie)
+  const tab = 'Schachten aanwezig', kop = ['Activiteit-ID', 'Activiteit', 'Aanwezigheid', 'Tijdstip', 'Testmodus']
+  const tabs = await tabbladen(sid)
+  if (!tabs.includes(tab)) await maakTab(sid, tab, kop)
+  const w = await leesBlad(sid, tab)
+  const k = (w[0] || []).map((x) => String(x ?? '').trim())
+  const i = w.findIndex((r, j) => j > 0 && tekst(r[k.indexOf('Activiteit-ID')]) === act.id)
+  const nu = new Date().toISOString()
+  if (i < 0) {
+    await voegToeOpNaam(sid, tab, kop, [{ 'Activiteit-ID': "'" + act.id, Activiteit: cel(act.titel + (act.datum ? ' (' + fdt(act.datum) + ')' : '')), Aanwezigheid: JSON.stringify(kaart), Tijdstip: nu, Testmodus: '' }])
+  } else {
+    await schrijfCellen(sid, [
+      { tab, cel: kolom(k.indexOf('Aanwezigheid')) + (i + 1), waarde: JSON.stringify(kaart) },
+      { tab, cel: kolom(k.indexOf('Tijdstip')) + (i + 1), waarde: nu },
+    ])
+  }
+}

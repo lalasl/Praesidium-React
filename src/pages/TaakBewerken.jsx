@@ -25,7 +25,8 @@ export default function TaakBewerken() {
   const naar = useNavigate()
   const t = id ? alleTaken.find((x) => x.id === id) : null
   const act = activiteiten.find((a) => a.id === (t ? t.activiteit : zoek.get('activiteit'))) || null
-  const terug = t ? `/taken/${t.id}` : act ? `/kalender/${encodeURIComponent(act.id)}` : '/kalender'
+  const vanFunctie = !t && zoek.get('functie') ? zoek.get('functie') : ''
+  const terug = t ? `/taken/${t.id}` : act ? `/kalender/${encodeURIComponent(act.id)}` : vanFunctie ? `/functie/${vanFunctie}` : '/kalender'
   const baas = isBaas(store)
   const N = namen || leden.map((l) => l.naam)
 
@@ -35,13 +36,13 @@ export default function TaakBewerken() {
   const [iedereen, setIedereen] = useState(!!t?.iedereen)
   const [wie, setWie] = useState(t && !t.iedereen ? t.wie : [])
   const [deadline, setDeadline] = useState(t ? t.deadline : startDeadline)
-  const [functie, setFunctie] = useState(t?.functie || '')
+  const [functie, setFunctie] = useState(t?.functie || vanFunctie)
   const [notitie, setNotitie] = useState(t?.notitie || '')
   const [fout, setFout] = useState('')
 
   if (id && !t) return <div><Terug naar="/taken">Taken</Terug><p>Deze taak bestaat niet (meer).</p></div>
   if (t && !magAanpassen(t, store)) return <div><Terug naar={terug}>Terug</Terug><p>Deze taak aanpassen doet wie ze gaf, wie de functie ervan beheert, of de praeses of vice-praeses.</p></div>
-  if (!t && !act) return <div><Terug naar="/kalender">Kalender</Terug><p>Een taak voeg je toe bij een activiteit in de kalender.</p></div>
+  if (!t && !act && !vanFunctie) return <div><Terug naar="/kalender">Kalender</Terug><p>Een taak voeg je toe bij een activiteit in de kalender, of op de pagina van een functie.</p></div>
 
   // Namen die op de taak staan maar niet (meer) in de lijst, blijven zichtbaar.
   const keuzes = [...N, ...wie.filter((n) => !N.some((x) => zelfde(x, n)))]
@@ -62,8 +63,8 @@ export default function TaakBewerken() {
   return (
     <form onSubmit={bewaar} className="flex flex-col gap-4">
       <div>
-        <Terug naar={terug}>{t ? 'Terug' : act ? act.titel : 'Kalender'}</Terug>
-        <Titel sub={act ? `Voor ${act.titel}${act.datum ? ', ' + kort(act.datum) : ''}` : undefined}>{t ? 'Taak aanpassen' : 'Nieuwe taak'}</Titel>
+        <Terug naar={terug}>{t ? 'Terug' : act ? act.titel : vanFunctie ? 'Functie' : 'Kalender'}</Terug>
+        <Titel sub={act ? `Voor ${act.titel}${act.datum ? ', ' + kort(act.datum) : ''}` : vanFunctie ? `Voor de functie ${(functies || []).find((f) => f.k === vanFunctie)?.titel || vanFunctie}` : undefined}>{t ? 'Taak aanpassen' : 'Nieuwe taak'}</Titel>
       </div>
 
       <Kaart className="flex flex-col gap-4 p-4">

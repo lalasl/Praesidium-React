@@ -11,7 +11,8 @@ import { themes, defaultThemeSlug } from './astryx-themes'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <InternationalizationProvider locale="nl-BE" messages={{ 'nl-BE': nlNL, nl: nlNL }}>
+    <InternationalizationProvider locale="nl-BE" messages={{ 'nl-BE': nlNL, nl: nlNL }}
+      overrides={{ 'nl-BE': { '@astryx.field.optional': '(optioneel)', '@astryx.field.required': '(verplicht)' }, nl: { '@astryx.field.optional': '(optioneel)', '@astryx.field.required': '(verplicht)' } }}>
       <Theme theme={themes[defaultThemeSlug]} mode="light">
         <HashRouter>
           <StoreProvider>

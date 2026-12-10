@@ -79,6 +79,11 @@ export default function Meer() {
         </>)}
       </Kaart>
 
+      <Lijst>
+        <ListItem href="#/ledenlijst" label="Ledenlijst" description="Alle leden en oud-leden van de club"
+          endContent={<Icoon naam="chevron-right" size={16} className="text-zwak" />} />
+      </Lijst>
+
       <h2 className="m-0 text-base font-semibold">Praesidium</h2>
       <Lijst>
         {leden.map((l) => <ListItem key={l.naam} startContent={<Avatar naam={l.naam} />} label={l.naam} endContent={<span className="text-klein text-muted">{l.functie}</span>} />)}

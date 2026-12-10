@@ -10,14 +10,18 @@ import Kalender from './pages/Kalender.jsx'
 import Activiteit from './pages/Activiteit.jsx'
 import ActiviteitBewerken from './pages/ActiviteitBewerken.jsx'
 import Functie from './pages/Functie.jsx'
+import FunctiePagina from './pages/FunctiePagina.jsx'
+import LijstPagina from './pages/LijstPagina.jsx'
+import RijPagina from './pages/RijPagina.jsx'
 import Meer from './pages/Meer.jsx'
 
 export default function App() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   return (
     <Layout>
-      <Routes>
+      {/* key: elk scherm begint vers, ook als je van het ene formulier naar een gelijkaardig gaat */}
+      <Routes key={pathname + search}>
         <Route path="/" element={<Start />} />
         <Route path="/taken" element={<Taken />} />
         <Route path="/taken/nieuw" element={<TaakBewerken />} />
@@ -29,6 +33,11 @@ export default function App() {
         <Route path="/kalender/:id" element={<Activiteit />} />
         <Route path="/kalender/:id/aanpassen" element={<ActiviteitBewerken />} />
         <Route path="/functie" element={<Functie />} />
+        <Route path="/functie/:k" element={<FunctiePagina />} />
+        <Route path="/functie/:k/:deel" element={<LijstPagina />} />
+        <Route path="/functie/:k/:deel/:id" element={<RijPagina />} />
+        <Route path="/ledenlijst" element={<LijstPagina vast={{ k: 'abactis', deel: 'll', naam: 'Ledenlijst' }} />} />
+        <Route path="/ledenlijst/:id" element={<RijPagina vast={{ k: 'abactis', deel: 'll' }} />} />
         <Route path="/meer" element={<Meer />} />
         <Route path="*" element={<Start />} />
       </Routes>

@@ -87,6 +87,7 @@ export function functies(w) {
     helpers: namen(r['Helpers']),
     rest: tekst(r['Praesidium']) || 'K',
     uitleg: tekst(r['Omschrijving']),
+    instellingen: (() => { try { const o = JSON.parse(tekst(r['Instellingen']) || '{}'); return o && typeof o === 'object' ? o : {} } catch { return {} } })(),
   }))
 }
 
@@ -106,4 +107,18 @@ export function gebruikers(w) {
     status: tekst(r['Status']),
     email: tekst(r['E-mail']).toLowerCase(),
   })).filter((u) => u.naam)
+}
+
+// Een willekeurig tabblad als lijst van rijen (kolomnaam → tekst). Verwijderde en testrijen vallen weg.
+// Datums (ook als getal van Sheets) worden JJJJ-MM-DD, uren UU:MM.
+const DATUMKOL = /^(Datum|Deadline|Dag|Opvolgen op|Posten op|Geboortedatum)$/
+const UURKOL = /^(Van|Tot)$/
+function uur(v) {
+  if (typeof v === 'number') { const m = Math.round(v * 1440); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
+  const s = tekst(v), x = s.match(/^(\d{1,2})[:.u](\d{2})/)
+  return x ? `${x[1].padStart(2, '0')}:${x[2]}` : s
+}
+export function tabel(w) {
+  return rijen(w).filter(levend).map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k,
+    DATUMKOL.test(k) ? (datum(v) || tekst(v)) : UURKOL.test(k) ? uur(v) : tekst(v)])))
 }

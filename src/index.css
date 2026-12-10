@@ -104,6 +104,11 @@ button:disabled, button[aria-disabled="true"], input:disabled, select:disabled, 
 }
 }
 
+/* Astryx zet "∙ Optioneel" bij een veld. Geen middelpuntjes in deze app (afspraak): het puntje
+   verdwijnt en de tekst wordt "(optioneel)" (zie main.jsx). */
+.astryx-field-label > span > span[aria-hidden="true"]:first-child { display: none; }
+.astryx-field-label > span:has(> span[aria-hidden="true"]:first-child) { margin-inline-start: 0.3em; }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
