@@ -1,8 +1,8 @@
-import { Wallet, Music, Megaphone, Trophy, Scale, BookOpen, Crown, Users, Star } from 'lucide-react'
+import { Icoon } from '../components/Icoon.jsx'
 import { useStore } from '../data/store.jsx'
 import { Kaart, Titel, LinkRij } from '../components/ui.jsx'
 
-const ICOON = { quaestor: Wallet, procantor: Music, cantor: Music, abactis: BookOpen, rp: Megaphone, sport: Trophy, dommor: Scale, praeses: Crown, vice: Users }
+const ICOON = { quaestor: 'wallet', procantor: 'music', cantor: 'music', abactis: 'book-open', rp: 'megaphone', sport: 'trophy', dommor: 'scale', praeses: 'crown', vice: 'users' }
 
 const VOORBEELD = [
   { k: 'quaestor', titel: 'Quaestor', uitleg: 'Boekhouding, bonnetjes, schulden', wie: 'Pim' },
@@ -23,7 +23,7 @@ export default function Functie() {
       <Titel sub="Elke functie krijgt hier haar eigen pagina. Die bouwen we stap voor stap om.">Functies</Titel>
       <Kaart className="overflow-hidden">
         {sorteer.map((f) => (
-          <LinkRij key={f.k} naar="/functie" icoon={ICOON[f.k] || Star} titel={f.titel}
+          <LinkRij key={f.k} naar="/functie" icoon={ICOON[f.k] || 'star'} titel={f.titel}
             sub={mijn(f) ? 'Jij bent verantwoordelijke' : f.wie ? `Verantwoordelijke: ${f.wie}` : 'Nog niemand aangeduid'} />
         ))}
       </Kaart>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Icoon } from '../components/Icoon.jsx'
 import { useStore, isKlaar, magActiviteit, vorigeMetTaken } from '../data/store.jsx'
 import { Kaart, Terug, KopTussen } from '../components/ui.jsx'
 import TaakRij from '../components/TaakRij.jsx'
@@ -18,9 +18,9 @@ export default function Activiteit() {
   if (a.weg) return (
     <div className="flex flex-col gap-4">
       <Terug naar="/kalender">Kalender</Terug>
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-zinc-50 px-4 py-3" role="status">
-        <span className="flex-1 text-[15px]">Activiteit „{a.titel}” en haar taken verwijderd.</span>
-        <button onClick={() => verwijderActiviteit(a.id, false)} className="min-h-11 text-[15px] font-semibold text-ink underline underline-offset-2">Ongedaan maken</button>
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-zacht px-4 py-3" role="status">
+        <span className="flex-1 text-basis">Activiteit „{a.titel}” en haar taken verwijderd.</span>
+        <button onClick={() => verwijderActiviteit(a.id, false)} className="min-h-11 text-basis font-semibold text-ink underline underline-offset-2">Ongedaan maken</button>
       </div>
     </div>
   )
@@ -37,11 +37,11 @@ export default function Activiteit() {
       <div>
         <Terug naar="/kalender">Kalender</Terug>
         <h1 className="m-0 mt-2 text-2xl font-semibold tracking-tight">{a.titel}</h1>
-        <p className="m-0 mt-1 text-[13px] text-muted">{wanneer}</p>
-        {a.notitie && <p className="m-0 mt-1 text-[13px] text-zinc-700">{a.notitie}</p>}
+        <p className="m-0 mt-1 text-klein text-muted">{wanneer}</p>
+        {a.notitie && <p className="m-0 mt-1 text-klein text-tekst2">{a.notitie}</p>}
         {mag && (
           <Link to={`/kalender/${encodeURIComponent(a.id)}/aanpassen`} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-club no-underline">
-            <Pencil size={15} aria-hidden="true" />Aanpassen
+            <Icoon naam="pencil" size={15} aria-hidden="true" />Aanpassen
           </Link>
         )}
       </div>
@@ -49,19 +49,19 @@ export default function Activiteit() {
       <section className="flex flex-col gap-2.5">
         <KopTussen>{T.length ? `Taken (${klaar} van ${T.length} klaar)` : 'Taken'}</KopTussen>
         {overgenomen && (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-green-50 px-4 py-2.5" role="status">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-goed-zacht px-4 py-2.5" role="status">
             <span className="flex-1 text-sm">{overgenomen.length} taken overgenomen. Pas aan wie wat doet.</span>
-            <button onClick={() => { takenWeg(overgenomen); setOvergenomen(null) }} className="min-h-11 text-sm font-semibold text-green-900 underline underline-offset-2">Ongedaan maken</button>
+            <button onClick={() => { takenWeg(overgenomen); setOvergenomen(null) }} className="min-h-11 text-sm font-semibold text-goed-sterk underline underline-offset-2">Ongedaan maken</button>
           </div>
         )}
         {T.length > 0
           ? <Kaart className="overflow-hidden">{T.map((t) => <TaakRij key={t.id} t={t} />)}</Kaart>
-          : <p className="m-0 text-[15px] text-muted">Nog geen taken. Verdeel hier wie wat regelt, zodat niets vergeten wordt.</p>}
+          : <p className="m-0 text-basis text-muted">Nog geen taken. Verdeel hier wie wat regelt, zodat niets vergeten wordt.</p>}
         <Link to={`/taken/nieuw?activiteit=${encodeURIComponent(a.id)}`} className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-club no-underline">
-          <Plus size={16} aria-hidden="true" />Taak toevoegen
+          <Icoon naam="plus" size={16} aria-hidden="true" />Taak toevoegen
         </Link>
         {vorige && (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-zinc-50 px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-zacht px-4 py-2.5">
             <span className="flex-1 text-sm">{vorige.titel} van {kort(vorige.datum)} had {nVorige} {nVorige === 1 ? 'taak' : 'taken'}.</span>
             <button onClick={() => setOvergenomen(neemTakenOver(a.id, vorige.id))} className="min-h-11 text-sm font-semibold text-club underline underline-offset-2">Overnemen</button>
           </div>
@@ -70,8 +70,8 @@ export default function Activiteit() {
 
       {mag && (
         <button onClick={() => verwijderActiviteit(a.id, true)}
-          className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-red-700 underline underline-offset-2">
-          <Trash2 size={15} aria-hidden="true" />Activiteit verwijderen{T.length ? ` (met ${T.length} ${T.length === 1 ? 'taak' : 'taken'})` : ''}
+          className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-fout underline underline-offset-2">
+          <Icoon naam="trash-2" size={15} aria-hidden="true" />Activiteit verwijderen{T.length ? ` (met ${T.length} ${T.length === 1 ? 'taak' : 'taken'})` : ''}
         </button>
       )}
     </div>

@@ -35,9 +35,9 @@ export default function ActiviteitBewerken() {
     naar(`/kalender/${encodeURIComponent(nieuw)}`, { replace: true })
   }
 
-  const veld = 'h-11 w-full rounded-[10px] border border-zinc-300 bg-white px-3 text-[15px]'
-  const Fout = ({ k }) => (fout[k] ? <p id={`ak-${k}-fout`} className="m-0 text-[13px] text-red-700">{fout[k]}</p> : null)
-  const lbl = 'text-[13px] font-semibold'
+  const veld = 'h-11 w-full rounded-veld border border-veld bg-vlak px-3 text-basis'
+  const Fout = ({ k }) => (fout[k] ? <p id={`ak-${k}-fout`} className="m-0 text-klein text-fout">{fout[k]}</p> : null)
+  const lbl = 'text-klein font-semibold'
 
   return (
     <form onSubmit={bewaar} className="flex flex-col gap-4" noValidate>

@@ -52,8 +52,8 @@ export default function TaakBewerken() {
     naar(`/taken/${nieuw}`, { replace: true })
   }
 
-  const chip = (aan) => `inline-flex min-h-9 items-center rounded-full px-3 text-[14px] font-medium ${aan ? 'bg-club text-white' : 'border border-line bg-white text-ink'}`
-  const veld = 'w-full rounded-[10px] border border-zinc-300 bg-white px-3 text-[15px]'
+  const chip = (aan) => `inline-flex min-h-9 items-center rounded-full px-3 text-sm font-medium ${aan ? 'bg-club text-op-club' : 'border border-line bg-vlak text-ink'}`
+  const veld = 'w-full rounded-veld border border-veld bg-vlak px-3 text-basis'
 
   return (
     <form onSubmit={bewaar} className="flex flex-col gap-4">
@@ -64,7 +64,7 @@ export default function TaakBewerken() {
 
       <Kaart className="flex flex-col gap-4 p-4">
         <div className="flex flex-col gap-2">
-          <label htmlFor="tk-wat" className="text-[13px] font-semibold">Wat moet er gebeuren?</label>
+          <label htmlFor="tk-wat" className="text-klein font-semibold">Wat moet er gebeuren?</label>
           {!t && (
             <div className="flex flex-wrap gap-1.5">
               {SUGGESTIES.map((s) => <button key={s} type="button" onClick={() => { setTitel(s); setFout('') }} className={chip(false)}>{s}</button>)}
@@ -73,11 +73,11 @@ export default function TaakBewerken() {
           <textarea id="tk-wat" value={titel} maxLength={300} rows={Math.min(8, Math.max(2, Math.ceil(titel.length / 38)))}
             onChange={(e) => { setTitel(e.target.value); setFout('') }} placeholder="Bv. Zaal reserveren"
             aria-invalid={!!fout} aria-describedby={fout ? 'tk-fout' : undefined} className={`${veld} py-2`} />
-          {fout && <p id="tk-fout" className="m-0 text-[13px] text-red-700">{fout}</p>}
+          {fout && <p id="tk-fout" className="m-0 text-klein text-fout">{fout}</p>}
         </div>
 
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-          <legend className="mb-2 p-0 text-[13px] font-semibold">Wie doet het? (één, meerdere of iedereen)</legend>
+          <legend className="mb-2 p-0 text-klein font-semibold">Wie doet het? (één, meerdere of iedereen)</legend>
           <div className="flex flex-wrap gap-1.5">
             <button type="button" aria-pressed={iedereen} onClick={() => { setIedereen(!iedereen); setWie([]) }} className={chip(iedereen)}>Iedereen</button>
             {keuzes.map((n) => {
@@ -89,7 +89,7 @@ export default function TaakBewerken() {
 
         {baas && functies && (
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="tk-functie" className="text-[13px] font-semibold">Voor welke functie? (mag leeg)</label>
+            <label htmlFor="tk-functie" className="text-klein font-semibold">Voor welke functie? (mag leeg)</label>
             <select id="tk-functie" value={functie} onChange={(e) => kiesFunctie(e.target.value)} className={`${veld} h-11`}>
               <option value="">Geen</option>
               {functies.map((f) => <option key={f.k} value={f.k}>{f.k === 'vice' ? 'Vice-praeses' : f.titel}{f.wie ? ` (${f.wie})` : ''}</option>)}
@@ -98,12 +98,12 @@ export default function TaakBewerken() {
         )}
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="tk-deadline" className="text-[13px] font-semibold">Klaar vóór</label>
+          <label htmlFor="tk-deadline" className="text-klein font-semibold">Klaar vóór</label>
           <input id="tk-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={`${veld} h-11`} />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="tk-notitie" className="text-[13px] font-semibold">Notitie (mag leeg)</label>
+          <label htmlFor="tk-notitie" className="text-klein font-semibold">Notitie (mag leeg)</label>
           <input id="tk-notitie" value={notitie} maxLength={200} onChange={(e) => setNotitie(e.target.value)} placeholder="Bv. back-up: iemand anders" className={`${veld} h-11`} />
         </div>
       </Kaart>

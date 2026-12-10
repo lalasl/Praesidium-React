@@ -18,7 +18,10 @@ Nieuwe versie van de Praesidium-app, gebouwd met React. Ze draait naast de huidi
 ## Opbouw
 
 - `src/components/ui.jsx`: bouwstenen (kaart, label, knop, lijstrij). Eén plek voor de stijl.
-- `src/index.css`: kleuren en letters (ontwerptokens).
+- `src/index.css`: ontwerptokens (kleuren, lettergroottes, afrondingen). Schermen gebruiken enkel deze tokens
+  (bv. `bg-vlak`, `text-klein`, `rounded-veld`), nooit losse Tailwind-kleuren of pixels.
+- `src/components/Icoon.jsx`: alle iconen op één plek; schermen gebruiken `<Icoon naam="plus" />`.
+- Controle op design: Hallmark (`sloplint --scope app`) en Unslop (`detect.mjs`) geven beide een schone uitslag.
 - `src/pages/`: één bestand per scherm.
 - `src/data/`: gegevens en hulpjes voor datums.
 

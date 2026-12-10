@@ -33,7 +33,7 @@ export default function Taken() {
           const aan = f === k
           return (
             <button key={k} role="tab" aria-selected={aan} onClick={() => setF(k)}
-              className={`min-h-9 rounded-full px-3 text-[13px] font-semibold ${aan ? 'bg-ink text-white' : 'border border-line bg-white text-zinc-700'}`}>
+              className={`min-h-9 rounded-full px-3 text-klein font-semibold ${aan ? 'bg-ink text-op-club' : 'border border-line bg-vlak text-tekst2'}`}>
               {label} {n}
             </button>
           )
@@ -41,7 +41,7 @@ export default function Taken() {
       </div>
       <Kaart className="overflow-hidden">
         {L.length ? L.map((t) => <TaakRij key={t.id} t={t} />)
-          : <p className="m-0 p-4 text-[15px] text-muted">Niets in deze lijst.</p>}
+          : <p className="m-0 p-4 text-basis text-muted">Niets in deze lijst.</p>}
       </Kaart>
     </div>
   )
