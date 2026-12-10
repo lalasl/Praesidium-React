@@ -1,5 +1,6 @@
 import { versieNaam, versieTekst } from '../data/versie.js'
 import { useState } from 'react'
+import { Folder, Sheet } from 'lucide-react'
 import { useStore } from '../data/store.jsx'
 import { Kaart, Titel, Knop, Avatar } from '../components/ui.jsx'
 
@@ -20,6 +21,22 @@ export default function Meer() {
             <Knop soort="rand" onClick={herlaad} disabled={status.bezig}>Opnieuw inlezen</Knop>
             <Knop soort="rand" onClick={vernieuwKopie} disabled={status.bezig}>Kopie vernieuwen</Knop>
             <Knop soort="rand" onClick={afmelden}>Afmelden</Knop>
+          </div>
+          <div className="w-full rounded-xl border border-line bg-zinc-50 p-3">
+            <p className="m-0 mb-1.5 text-[13px] font-semibold">Zo staat je testkopie in Drive</p>
+            {kopie.boom ? (
+              <ul className="m-0 list-none p-0 text-[13px] leading-6">
+                <li className="flex items-center gap-1.5"><Folder size={14} aria-hidden="true" />Praesidium-React testkopie, {kopie.naam}</li>
+                {kopie.boom.map((b, i) => (
+                  <li key={i} className="flex items-center gap-1.5" style={{ paddingLeft: (b.diepte + 1) * 18 }}>
+                    {b.soort === 'map' ? <Folder size={14} aria-hidden="true" /> : <Sheet size={14} aria-hidden="true" />}
+                    <span className={b.zeker ? '' : 'italic text-muted'}>{b.naam}</span>
+                    {!b.zeker && <span className="text-muted">(echte naam niet zichtbaar voor de app)</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="m-0 text-[13px] text-muted">Deze kopie is nog gemaakt zonder de mappen van het origineel. Tik op „Kopie vernieuwen” om ze opnieuw te maken in dezelfde mappenstructuur.</p>}
+            <p className="m-0 mt-2 text-[13px] text-muted">De app kan enkel schrijven naar wat in deze testmap staat. Naar de echte bestanden schrijven wordt altijd geweigerd.</p>
           </div>
           <p className="m-0 text-[13px] text-muted">„Kopie vernieuwen” maakt een nieuwe kopie met de gegevens van vandaag. De vorige gaat naar de prullenbak van je Drive, waar je ze nog 30 dagen kunt terughalen.</p>
         </>) : kopieNodig ? (<>

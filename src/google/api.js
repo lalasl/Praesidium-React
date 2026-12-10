@@ -1,6 +1,54 @@
 import { haalToken } from './auth.js'
 
+// ---------- beveiliging: schrijven enkel naar de testkopie ----------
+// ELKE vraag aan Google die iets verandert, passeert hier. De app mag enkel schrijven naar:
+//  - bestanden en mappen die ze zelf maakte voor de testkopie (lijst "toegelaten"),
+//  - haar eigen instellingenbestand pr2-config.json in de verborgen app-map,
+//  - een nieuwe, lege map bovenaan in je Drive (de map van een nieuwe testkopie).
+// Alles anders wordt geweigerd voor het Google bereikt. De echte bestanden (lijst "verboden")
+// worden altijd geweigerd, ook als ze per vergissing toch in de lijst zouden staan.
+const toegelaten = new Set()
+const verboden = new Set()
+let cfgId = ''
+export const sta = (ids) => ids.forEach((i) => i && toegelaten.add(String(i)))
+export const verbied = (ids) => ids.forEach((i) => i && verboden.add(String(i)))
+export const vergeetToegang = () => toegelaten.clear()
+const MAP = 'application/vnd.google-apps.folder'
+
+export function magSchrijven(url, opties = {}) {
+  const m = String(opties.method || 'GET').toUpperCase()
+  if (m === 'GET') return true
+  const ok = (id) => !!id && toegelaten.has(id) && !verboden.has(id)
+  let u
+  try { u = new URL(url) } catch { return false }
+  let body = {}
+  try { body = typeof opties.body === 'string' && opties.body.startsWith('{') ? JSON.parse(opties.body) : {} } catch { /* geen JSON */ }
+  const p = u.pathname
+  let r
+  if (u.hostname === 'sheets.googleapis.com') {
+    r = p.match(/^\/v4\/spreadsheets\/([^/:]+)/)
+    return !!r && ok(r[1])
+  }
+  if (u.hostname !== 'www.googleapis.com') return false
+  if (p === '/drive/v3/files' && m === 'POST') {
+    const ouders = body.parents || []
+    return body.mimeType === MAP && (ouders.length === 0 || ouders.every(ok))
+  }
+  if ((r = p.match(/^\/drive\/v3\/files\/([^/]+)\/copy$/)) && m === 'POST') {
+    const ouders = body.parents || []
+    return ouders.length > 0 && ouders.every(ok) && !ok(r[1])
+  }
+  if ((r = p.match(/^\/drive\/v3\/files\/([^/]+)$/)) && m === 'PATCH') return ok(r[1])
+  if (p === '/upload/drive/v3/files' && m === 'POST') {
+    // enkel het eigen instellingenbestand, in de verborgen app-map
+    return String(opties.body || '').includes(`{"name":"${CFG}","parents":["appDataFolder"]}`)
+  }
+  if ((r = p.match(/^\/upload\/drive\/v3\/files\/([^/]+)$/)) && m === 'PATCH') return !!cfgId && r[1] === cfgId
+  return false
+}
+
 async function vraag(url, opties = {}) {
+  if (!magSchrijven(url, opties)) throw new Error('Geweigerd: de app schrijft enkel naar je testkopie, nooit naar de echte bestanden.')
   const token = await haalToken({ stil: true })
   const r = await fetch(url, { ...opties, headers: { ...(opties.headers || {}), Authorization: 'Bearer ' + token } })
   if (!r.ok) {
@@ -43,7 +91,8 @@ const CFG = 'pr2-config.json'
 
 async function cfgBestand() {
   const l = await vraag('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' + encodeURIComponent(`name='${CFG}'`) + '&fields=files(id)')
-  return (l.files || [])[0]?.id || ''
+  cfgId = (l.files || [])[0]?.id || ''
+  return cfgId
 }
 
 export async function leesInstellingen() {
@@ -61,22 +110,50 @@ export async function bewaarInstellingen(o) {
 }
 
 // ---------- testkopie ----------
-export const maakMap = (naam) =>
-  vraag('https://www.googleapis.com/drive/v3/files?fields=id,webViewLink', {
+// Wat de app hier maakt, komt meteen op de lijst "toegelaten".
+export async function maakMap(naam, ouder) {
+  const f = await vraag('https://www.googleapis.com/drive/v3/files?fields=id,webViewLink', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: naam, mimeType: 'application/vnd.google-apps.folder' }),
+    body: JSON.stringify({ name: naam, mimeType: MAP, ...(ouder ? { parents: [ouder] } : {}) }),
   })
+  sta([f.id])
+  return f
+}
 
-export const kopieer = (id, naam, map) =>
-  vraag(`https://www.googleapis.com/drive/v3/files/${id}/copy?fields=id`, {
+export async function kopieer(id, naam, map) {
+  const f = await vraag(`https://www.googleapis.com/drive/v3/files/${id}/copy?fields=id`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: naam, ...(map ? { parents: [map] } : {}) }),
+    body: JSON.stringify({ name: naam, parents: [map] }),
   })
+  sta([f.id])
+  return f
+}
 
 export const naarPrullenbak = (id) =>
   vraag(`https://www.googleapis.com/drive/v3/files/${id}`, {
     method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }),
   }).catch(() => null)
+
+// Probeert naam en bovenliggende map van een bestand of map te lezen. Mag de app het niet zien, dan null.
+export const probeerInfo = (id) =>
+  vraag(`https://www.googleapis.com/drive/v3/files/${id}?fields=id,name,mimeType,parents,trashed`).catch(() => null)
+
+// Verborgen instellingen van de huidige app in een spreadsheet (enkel lezen).
+export async function leesMetadata(id) {
+  const r = await vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}?fields=developerMetadata(metadataKey,metadataValue)`)
+  return r.developerMetadata || []
+}
+
+// Past één verborgen instelling aan (enkel in een testkopie: de beveiliging hierboven bewaakt dat).
+export function zetMetadata(id, sleutel, waarde) {
+  return vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}:batchUpdate`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requests: [{ updateDeveloperMetadata: {
+      dataFilters: [{ developerMetadataLookup: { metadataKey: sleutel } }],
+      developerMetadata: { metadataValue: waarde }, fields: 'metadataValue',
+    } }] }),
+  })
+}
 
 // ---------- schrijven naar een spreadsheet ----------
 // Enkel gebruikt voor de testkopie (zie schrijven.js). Alles gaat als gewone tekst (RAW):

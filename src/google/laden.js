@@ -1,4 +1,5 @@
-import { gebruiker, mijnClubs, leesTabs, leesInstellingen, bewaarInstellingen, maakMap, kopieer, naarPrullenbak } from './api.js'
+import { gebruiker, mijnClubs, leesTabs, leesInstellingen, bewaarInstellingen, sta, verbied, vergeetToegang } from './api.js'
+import { maakKopie as bouwKopie } from './testkopie.js'
 import * as K from './kaart.js'
 
 // Deze versie werkt NOOIT met de spreadsheets van de huidige app. Ze werkt met een testkopie
@@ -8,21 +9,21 @@ export async function voorbereiden() {
   const ik = await gebruiker()
   const cfg = await leesInstellingen()
   const clubs = await mijnClubs()
+  // De echte spreadsheets van alle clubs: daar mag nooit naar geschreven worden.
+  verbied(clubs.flatMap((c) => [c.gid, c.pgid]))
   return { email: String(ik.email || '').toLowerCase(), kopie: cfg.kopie || null, clubs }
 }
 
-export async function maakKopie(club, oud) {
-  const dag = new Date().toLocaleDateString('nl-BE')
-  const map = await maakMap(`Praesidium-React testkopie, ${club.name || 'club'} (${dag})`)
-  const gid = (await kopieer(club.gid, `Boekhouding ${club.name || ''} (testkopie ${dag})`.replace(/\s+/g, ' '), map.id)).id
-  const pgid = club.pgid ? (await kopieer(club.pgid, `Praesidium ${club.name || ''} (testkopie ${dag})`.replace(/\s+/g, ' '), map.id)).id : ''
-  const kopie = { bron: club.gid, naam: club.name || 'Club', kleur: club.color || '', gid, pgid, map: map.id, link: map.webViewLink || '', gemaakt: Date.now() }
+export async function maakKopie(club, oud, voortgang) {
+  const kopie = await bouwKopie(club, oud, voortgang)
   await bewaarInstellingen({ kopie })
-  if (oud?.map) await naarPrullenbak(oud.map)
   return kopie
 }
 
 export async function laadKopie(kopie, email) {
+  // Enkel de bestanden en mappen van deze testkopie mogen aangepast worden.
+  vergeetToegang()
+  sta([kopie.gid, kopie.pgid, kopie.map, ...(kopie.mappen || [])])
   const boek = await leesTabs(kopie.gid, ['Gebruikers'])
   const G = K.gebruikers(boek['Gebruikers'])
   const mij = G.find((u) => u.email === email && !/verwijderd/i.test(u.status))

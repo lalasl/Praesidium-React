@@ -60,7 +60,7 @@ export function StoreProvider({ children }) {
     if (!club) return setStatus({ bezig: false, fout: 'Er is geen club gevonden bij dit Google-account. Open eerst één keer de huidige app met dit account.', tekst: '' })
     setStatus({ bezig: true, fout: '', tekst: 'Testkopie maken in je Drive…' })
     try {
-      const kopie = await maakKopie(club)
+      const kopie = await maakKopie(club, null, (tekst) => setStatus({ bezig: true, fout: '', tekst }))
       setKopieNodig(null)
       setData(await laadKopie(kopie, kopieNodig.email))
       setStatus({ bezig: false, fout: '', tekst: '' })
@@ -76,7 +76,7 @@ export function StoreProvider({ children }) {
       const v = await voorbereiden()
       const club = v.clubs.find((c) => c.gid === data.kopie.bron)
       if (!club) throw new Error('De oorspronkelijke club is niet meer gevonden.')
-      const kopie = await maakKopie(club, data.kopie)
+      const kopie = await maakKopie(club, data.kopie, (tekst) => setStatus({ bezig: true, fout: '', tekst }))
       setData(await laadKopie(kopie, v.email))
       setStatus({ bezig: false, fout: '', tekst: '' })
     } catch (e) {

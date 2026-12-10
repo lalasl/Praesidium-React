@@ -10,7 +10,8 @@ async function controleer(kopie) {
   if (!id || !kopie.map) throw new Error('Er is geen testkopie om naar te schrijven.')
   if (veilig.has(id + kopie.map)) return id
   const f = await vraagDrive(id, 'parents,trashed')
-  if (f.trashed || !(f.parents || []).includes(kopie.map)) throw new Error('Dit bestand is geen testkopie. De app schrijft er niet naar.')
+  const mappen = kopie.mappen || [kopie.map]
+  if (f.trashed || !(f.parents || []).some((p) => mappen.includes(p))) throw new Error('Dit bestand is geen testkopie. De app schrijft er niet naar.')
   veilig.add(id + kopie.map)
   return id
 }
