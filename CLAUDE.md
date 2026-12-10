@@ -9,3 +9,4 @@
 - Geen pop-ups waar een eigen pagina of iets in de pagina zelf kan; "Ongedaan maken" in plaats van "Ben je zeker?".
 - Bewaar in de browser altijd met het voorvoegsel `pr2:` (de oude app draait op hetzelfde adres).
 - Geen middelpuntjes (·) als scheidingsteken; gebruik komma's of structuur.
+- Deze app werkt enkel met een testkopie in de eigen Drive van de gebruiker (pr2-config.json in de app-map). De echte spreadsheets van de huidige app worden enkel gelezen om de kopie te maken en nooit aangepast; clubs.json van de huidige app wordt nooit gewijzigd.
