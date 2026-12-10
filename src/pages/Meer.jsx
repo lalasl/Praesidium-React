@@ -1,3 +1,4 @@
+import { VERSIE, versieTekst } from '../data/versie.js'
 import { useState } from 'react'
 import { useStore } from '../data/store.jsx'
 import { Kaart, Titel, Knop, Avatar } from '../components/ui.jsx'
@@ -51,6 +52,13 @@ export default function Meer() {
             <span className="text-right text-[13px] text-muted">{l.functie}</span>
           </div>
         ))}
+      </Kaart>
+
+      <h2 className="m-0 text-base font-semibold">Over deze app</h2>
+      <Kaart className="flex flex-col gap-1 p-4 text-[15px]">
+        <p className="m-0">Je werkt in de <strong>nieuwe versie</strong> (Praesidium-React), op het adres met <strong>/Praesidium-React/</strong>.</p>
+        <p className="m-0 text-muted">Versie {VERSIE.code}, bijgewerkt {versieTekst()}.</p>
+        <p className="m-0 text-[13px] text-muted">De huidige app (Quaestor) is een aparte app met een eigen adres. Wat je daar doet, staat los van deze versie.</p>
       </Kaart>
 
       {!echt && (
