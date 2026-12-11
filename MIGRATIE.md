@@ -47,13 +47,13 @@ Legende: **klaar**, **deels** (werkt, maar zonder een onderdeel van de huidige a
 
 ## Quaestor (boekhouding)
 
-Het grootste en meest gevoelige deel; het wordt in blokken overgezet. Tests: t7.mjs (boeken), t8.mjs (aanwezigheid, per dag), t9.mjs (leden, schulden, herinneringen).
+Het grootste en meest gevoelige deel; het wordt in blokken overgezet. Tests: t7.mjs (boeken), t8.mjs (aanwezigheid, per dag), t9.mjs (leden, schulden, herinneringen), t10.mjs (pot).
 
 | Huidige app | Stand |
 |---|---|
 | Boeken (deurverkoop, prijzen, betaalwijzen) | klaar: lid kiezen of nieuw lid, prijs volgens status, cash/Payconiq/overschrijving/later betalen, waarschuwing bij dubbel boeken, annuleren met tegenboeking (storno) en „Ongedaan maken” |
 | Aanwezigheid (deurlijst) | klaar: lijst per activiteit (datum, hoofd- en subcategorie), wie binnenkomt zoeken of als nieuwe naam toevoegen, wie al geboekt is staat er vanzelf op (met subcategorie tot 14 dagen ervoor of erna), cijfers (aanwezig, betaald, schuldenlijst, nog niet geboekt), boeken vanuit de lijst, van de lijst halen, notitie, lijst verwijderen met „Ongedaan maken”, lijst van vandaag bovenaan Boeken. Zelfde tabblad Aanwezigheid; de app voegt per wijziging een regel toe (laatste regel telt, zoals de huidige app leest) |
-| Potten | volgt |
+| Potten | klaar: nieuwe pot (naam, datum, categorie, inleg, sponsoring, gratis meedrinkers), lid legt in (met waarschuwing bij dubbel), aspirant of gast (gratis of bijdrage), uitgave (cash uit de pot, overschrijving, Payconiq, voorschot), cijfers, wat kost het de club, indienen (helper) of afsluiten (quaestor) met telling van de envelop, goedkeuren of terug openen, sponsoring, inleg, notitie, heropenen, verwijderen met „Ongedaan maken”, annuleren van een regel (quaestor). Volgt: regels kopiëren voor het kas- en bankboek, „Bereken een goede inleg” |
 | Per dag, dagafsluiting | klaar: datum kiezen, cash, Payconiq, overschrijving, later te betalen, totaal ontvangen (om de kassa na te tellen), uitgaven uit de kas, per medewerker, alle boekingen met annuleren, nog niet geboekt met knop Boeken |
 | Leden en schulden, schuldenlijst, herinneringen | klaar: totaal openstaand (oud-studenten en studenten apart), zoeken op clubnaam of echte naam (ook leden zonder schuld), filter per status, schuldlimiet (moet afbetalen, boven limiet), pagina per lid (nog te betalen, terug te krijgen, betaald dit werkjaar, wat er moet gebeuren), betaling ontvangen met verdeling over de oudste schulden, één schuld betalen, gecontroleerd aanvinken, herinneringen sturen één voor één (WhatsApp, sms, bellen, eerste herinnering of herhaling, ander bericht, contactgeschiedenis met gereageerd ja/nee en weghalen met „Ongedaan maken”), geschiedenis, betaalde schulden, gegevens (echte naam, status, gsm, geen contact), aanwezigheid. Volgt: schuld aanpassen of schrappen, clubnaam en rekeningnummer van een lid aanpassen, terugbetalen van voorschotten (met de bonnetjes), teksten en rekeningnummer van de herinneringen instellen |
 | Verslag | volgt |

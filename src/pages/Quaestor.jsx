@@ -12,9 +12,10 @@ import { kort, relatief } from '../data/datum.js'
 import { euro, leesBedrag, mooi, useNet, Melding, Keuzeknoppen, Cijfers, Cijfer } from '../components/kas.jsx'
 import { Lijsten, LijstenVandaag } from './Aanwezigheid.jsx'
 import { Schulden } from './Leden.jsx'
+import { Potten } from './Pot.jsx'
 
 // De boekhouding van de quaestor: boeken, boekingen per dag en schulden. Zelfde werking als de huidige app.
-export const QUAESTOR = { bk: 1, att: 1, bd: 1, sd: 1 }
+export const QUAESTOR = { bk: 1, att: 1, pot: 1, bd: 1, sd: 1 }
 
 export { euro }
 const BETAAL = ['cash', 'payconiq', 'overschrijving']
@@ -221,6 +222,7 @@ export default function Quaestor({ deel, naam, terug }) {
       </div>
       {deel === 'bk' && <Boeken />}
       {deel === 'att' && <Lijsten />}
+      {deel === 'pot' && <Potten />}
       {deel === 'bd' && <PerDag />}
       {deel === 'sd' && <Schulden />}
     </div>

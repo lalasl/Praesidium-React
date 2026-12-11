@@ -402,7 +402,7 @@ export function StoreProvider({ children }) {
     bewaar(() => S.zetOpmerkingWeg(kopie, oid, weg), () => zet(!weg), weg ? 'Weghalen' : 'Terugzetten')
   }
 
-  const extra = boekActies({ data, setData, bewaar, laatste })
+  const extra = boekActies({ data, setData, bewaar, laatste, boek })
 
   const value = {
     ...data,

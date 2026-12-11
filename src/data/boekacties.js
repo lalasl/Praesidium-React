@@ -3,7 +3,7 @@ import * as BK from '../google/boekhouding.js'
 // Acties van de boekhouding die bij de nieuwe onderdelen horen (aanwezigheid, ...).
 // Het scherm past zich meteen aan; in het echt schrijft "bewaar" daarna naar de testkopie
 // (en zet de vorige toestand terug als dat niet lukt).
-export function boekActies({ data, setData, bewaar, laatste }) {
+export function boekActies({ data, setData, bewaar, laatste, boek }) {
   const echt = data.modus === 'echt'
   const kopie = data.kopie
   const ik = data.ik
@@ -62,5 +62,59 @@ export function boekActies({ data, setData, bewaar, laatste }) {
     if (echt) bewaar(() => BK.zetGecontroleerd(kopie, bid, aan), () => zet(!aan), 'Gecontroleerd')
   }
 
-  return { nieuweLijst, pasLijstAan, zetOpLijst, pasLidAan, herinner, zetGecontroleerd }
+  // ---------- potten ----------
+  const zetP = (fn) => setData((d) => ({ ...d, boekhouding: { ...d.boekhouding, potten: fn(d.boekhouding.potten || []) } }))
+  const pot = (id) => (laatste.current.boekhouding.potten || []).find((p) => p.id === id)
+  const schrijfP = (rijen, terug, wat) => { if (echt) bewaar(() => BK.schrijfPotten(kopie, rijen), terug, wat) }
+
+  // v = { naam, datum, h, s, inleg, spon (bedrag of null), gratis }
+  const nieuwePot = (v) => {
+    const ts = Date.now()
+    const p = { id: BK.nieuwPotId(), datum: v.datum, naam: v.naam, h: v.h, s: v.s, inleg: v.inleg || 0, st: 'open', door: ik, notitie: '', weg: false, ts, c: [] }
+    if (v.spon != null) p.c.push({ t: 'sp', n: 'Club', v: v.spon, ts, weg: false })
+    if (v.gratis) p.c.push({ t: 'opt', n: '', v: 1, ts, weg: false })
+    zetP((L) => [...L, p])
+    schrijfP([BK.potRij(p), ...p.c.map((x) => BK.potDeelRij(p, x))], () => zetP((L) => L.filter((x) => x.id !== p.id)), 'De pot')
+    return p.id
+  }
+  // Past de pot zelf aan (inleg, notitie, status, verwijderd).
+  const pasPotAan = (id, wijz, wat = 'De aanpassing') => {
+    const oud = pot(id)
+    if (!oud) return
+    const nieuw = { ...oud, ...wijz, ts: Math.max(Date.now(), oud.ts + 1) }
+    zetP((L) => L.map((p) => (p.id === id ? { ...nieuw, c: p.c } : p)))
+    schrijfP([BK.potRij(nieuw)], () => zetP((L) => L.map((p) => (p.id === id ? { ...oud, c: p.c } : p))), wat)
+  }
+  // Zet een onderdeel (gratis meedrinker, sponsoring, telling, keuze gratis meedrinkers) of past het aan.
+  const zetPotDeel = (id, x, wat = 'De aanpassing') => {
+    const p = pot(id)
+    if (!p) return
+    const k = BK.potSleutel(x), oud = p.c.find((y) => BK.potSleutel(y) === k)
+    const nieuw = { ...oud, ...x, ts: Math.max(Date.now(), (oud?.ts || 0) + 1) }
+    const zet = (q) => zetP((L) => L.map((y) => (y.id === id ? { ...y, c: [...y.c.filter((z) => BK.potSleutel(z) !== k), ...(q ? [q] : [])] } : y)))
+    zet(nieuw)
+    schrijfP([BK.potDeelRij(p, nieuw)], () => zet(oud), wat)
+  }
+  // Inleg of bijdrage (een boeking op naam) of een uitgave (negatieve boeking), gekoppeld aan de pot.
+  // v = { naam, v, methode, soort: 'Inleg'|'Bijdrage'|'Uitgave', adv?, nieuwLid? }
+  const potBoek = (id, v) => {
+    const p = pot(id)
+    if (!p) return null
+    const uit = v.soort === 'Uitgave'
+    const t = boek({ naam: v.naam, nieuwLid: v.nieuwLid || null, h: p.h, s: p.s, methode: v.methode, v: uit ? -v.v : v.v, oms: 'Pot ' + p.naam, uitgave: uit, adv: v.adv || '' })
+    if (!t) return null
+    const ts = Date.now()
+    const x = { t: 'x', so: v.soort, n: v.naam, v: t.v, txid: t.id, cp: false, ts, weg: false }
+    const extra = []
+    // Een bijdrage van een aspirant of gast: die staat ook bij de gratis meedrinkers.
+    if (v.soort === 'Bijdrage' && !p.c.some((y) => y.t === 'g' && !y.weg && BK.sleutel(y.n) === BK.sleutel(v.naam))) extra.push({ t: 'g', n: v.naam, ts, weg: false })
+    // Legt een gratis meedrinker toch in als lid, dan is hij geen gratis meedrinker meer.
+    if (v.soort === 'Inleg') p.c.filter((y) => y.t === 'g' && !y.weg && BK.sleutel(y.n) === BK.sleutel(v.naam)).forEach((y) => extra.push({ ...y, weg: true, ts }))
+    const keys = new Set([x, ...extra].map(BK.potSleutel))
+    zetP((L) => L.map((y) => (y.id === id ? { ...y, c: [...y.c.filter((z) => !keys.has(BK.potSleutel(z))), x, ...extra] } : y)))
+    schrijfP([BK.potDeelRij(p, x, t), ...extra.map((y) => BK.potDeelRij(p, y))], () => zetP((L) => L.map((y) => (y.id === id ? { ...y, c: y.c.filter((z) => z !== x) } : y))), 'De pot')
+    return t
+  }
+
+  return { nieuweLijst, pasLijstAan, zetOpLijst, pasLidAan, herinner, zetGecontroleerd, nieuwePot, pasPotAan, zetPotDeel, potBoek }
 }

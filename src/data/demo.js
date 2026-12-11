@@ -87,6 +87,7 @@ export const boekhouding = {
     bk('b2', -30, 'Lotte', 'Cantus', 'Introcantus', 'cash', 6),
     bk('b3', 0, 'Bram', 'Cantus', 'Kerstcantus', 'cash', 3),
   ],
+  potten: [],
   aanw: [
     { id: 'a1', datum: dag(0), h: 'Cantus', s: 'Kerstcantus', door: 'Pim', notitie: '', weg: false, ts: Date.parse(dag(0) + 'T19:00:00'), p: [{ n: 'Fien', ts: Date.parse(dag(0) + 'T19:30:00'), door: 'Pim', weg: false }] },
   ],

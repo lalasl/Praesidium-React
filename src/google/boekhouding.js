@@ -178,7 +178,7 @@ export function rijVan(t) {
 // Maakt een boeking (of afbetaling) klaar. v = { naam, oms, h, s, methode, v, ref?, datum? }
 export const nieuweBoeking = (v, wie, rol) => ({
   id: nieuwId(), ts: Date.now(), datum: v.datum || vandaag(), naam: v.naam, oms: v.oms || '', h: v.h || '', s: v.s || '',
-  methode: v.methode, v: rond(v.v), ref: v.ref || '', wie, rol, adv: '', chk: false, storno: false, uitgave: false,
+  methode: v.methode, v: rond(v.v), ref: v.ref || '', wie, rol, adv: v.adv || '', chk: false, storno: false, uitgave: !!v.uitgave,
 })
 
 // Tegenboeking: de oorspronkelijke rij blijft staan, er komt een rij met het tegengestelde bedrag bij.
@@ -358,4 +358,72 @@ export async function zetGecontroleerd(kopie, boekingId, aan) {
   if (c < 0) { c = Math.max(14, (w[0] || []).length); C.push({ tab: 'Boekingen', cel: kolom(c) + '1', waarde: 'Gecontroleerd' }) }
   C.push({ tab: 'Boekingen', cel: kolom(c) + (i + 1), waarde: aan ? 'Ja' : '' })
   await schrijfCellen(id, C, 'RAW')
+}
+
+// ---------- potten (kroegentocht of avond) ----------
+// Zelfde tabblad en kolommen als de huidige app. Eén regel "Pot" met naam, inleg en status, en één regel
+// per onderdeel (inleg, bijdrage, uitgave, gratis meedrinker, sponsoring, telling). Bij elke sleutel telt
+// de regel met het laatste tijdstip; de app voegt bij elke wijziging een regel toe.
+export const TAB_PT = 'Potten'
+export const KOP_PT = ['Pot-ID', 'Datum', 'Pot', 'Hoofdcategorie', 'Subcategorie', 'Soort', 'Persoon', 'Bedrag', 'Betaalwijze of status', 'Boeking-ID', 'Tijdstip', 'Door', 'Info', 'Verwijderd', 'Testmodus']
+export const POT_ST = { open: 'Open', wacht: 'Ingediend, wacht op goedkeuring', dicht: 'Afgesloten' }
+export const potSleutel = (x) => (x.t === 'g' ? 'g|' + sleutel(x.n) : x.t === 'x' ? 'x|' + x.txid : x.t)
+
+export function leesPotten(w) {
+  const M = new Map()
+  ;(w || []).slice(1).forEach((r) => {
+    const id = tekst(r[0]), so = tekst(r[5]).toLowerCase()
+    if (!id || !so || waar(r[14])) return
+    const d = datum(r[1]) || ''
+    const ts = Date.parse(tekst(r[10])) || Date.parse((d || '1970-01-01') + 'T12:00:00') || 0
+    let p = M.get(id)
+    if (!p) { p = { id, datum: d, naam: tekst(r[2]), h: tekst(r[3]), s: tekst(r[4]), inleg: 0, st: 'open', door: '', notitie: '', weg: false, ts: 0, c: [] }; M.set(id, p) }
+    if (so === 'pot') {
+      if (ts >= p.ts) {
+        const st = tekst(r[8])
+        Object.assign(p, { datum: d || p.datum, naam: tekst(r[2]), h: tekst(r[3]), s: tekst(r[4]), inleg: bedrag(r[7]) || 0, st: /afgesloten/i.test(st) ? 'dicht' : /goedkeuring/i.test(st) ? 'wacht' : 'open', door: tekst(r[11]), notitie: String(r[12] ?? '').replace(/^'/, ''), weg: waar(r[13]), ts })
+      }
+      return
+    }
+    const t = so === 'gratis' ? 'g' : so === 'sponsoring' ? 'sp' : so === 'telling' ? 'cnt' : so === 'gratis meedrinkers' ? 'opt' : 'x'
+    const o = { t, n: tekst(r[6]), v: t === 'cnt' && tekst(r[7]) === '' ? '' : bedrag(r[7]) || 0, ts, weg: waar(r[13]) }
+    if (t === 'x') { o.txid = tekst(r[9]); o.so = so === 'uitgave' ? 'Uitgave' : so === 'bijdrage' ? 'Bijdrage' : 'Inleg'; o.cp = /overgenomen/i.test(tekst(r[12])); if (!o.txid) return }
+    const k = potSleutel(o), i = p.c.findIndex((y) => potSleutel(y) === k)
+    if (i < 0) p.c.push(o); else if (ts >= p.c[i].ts) p.c[i] = o
+  })
+  return [...M.values()]
+}
+
+const r2 = rond
+export const potC = (p, t) => p.c.filter((x) => x.t === t && !x.weg)
+export const potGratisAan = (p) => { const o = potC(p, 'opt')[0]; return !!(o && +o.v) || potC(p, 'g').length > 0 }
+
+// Alle cijfers van een pot, zoals potCalc in de huidige app.
+export function potReken(p, B) {
+  const ids = new Set(potC(p, 'x').map((x) => x.txid)), X = B.filter((t) => ids.has(t.id) && !t.weg && !t.storno)
+  const I = X.filter((t) => !t.uitgave), O = X.filter((t) => t.uitgave), som = (a) => r2(a.reduce((s, t) => s + Math.abs(t.v), 0)), per = (m) => som(I.filter((t) => t.methode === m))
+  const sp = potC(p, 'sp')[0], spon = sp ? +sp.v || 0 : 0, inl = som(I), uit = som(O)
+  const schuld = r2(I.filter((t) => t.methode === 'schuld').reduce((s, t) => s + Math.max(0, t.v - (t.betaald || 0)), 0))
+  const cash = r2(per('cash') - som(O.filter((t) => t.methode === 'cash')))
+  const bj = new Set(potC(p, 'x').filter((x) => x.so === 'Bijdrage').map((x) => x.txid)), IL = I.filter((t) => !bj.has(t.id)), IB = I.filter((t) => bj.has(t.id))
+  const betalers = new Set(IL.map((t) => sleutel(t.naam))), gratis = potC(p, 'g').filter((x) => !betalers.has(sleutel(x.n)))
+  const kost = r2(uit - inl), gebruikt = sp ? r2(Math.min(Math.max(kost, 0), spon)) : 0
+  return { X, I, IL, IB, bij: som(IB), O, spon, sp: !!sp, inl, schuld, uit, over: r2(inl + spon - uit), cash, kost, gebruikt, teveel: r2(Math.max(0, kost - (sp ? spon : 0))), betalers: betalers.size, gratis, telling: potC(p, 'cnt')[0] || null }
+}
+
+export const potRij = (p) => ["'" + p.id, p.datum, cel(p.naam || ''), cel(p.h || ''), cel(p.s || ''), 'Pot', '', p.inleg || 0, POT_ST[p.st] || 'Open', '', iso(p.ts), cel(p.door || ''), cel(p.notitie || ''), p.weg ? 'Ja' : '', '']
+export function potDeelRij(p, x, t) {
+  const W = (so, n, v, m, tx, info) => ["'" + p.id, p.datum, cel(p.naam || ''), cel(p.h || ''), cel(p.s || ''), so, cel(n || ''), v, cel(m || ''), tx ? "'" + tx : '', iso(x.ts), '', cel(info || ''), x.weg || p.weg ? 'Ja' : '', '']
+  if (x.t === 'g') return W('Gratis', x.n, '', '', '')
+  if (x.t === 'sp') return W('Sponsoring', 'Club', x.v || 0, '', '')
+  if (x.t === 'opt') return W('Gratis meedrinkers', '', x.v ? 1 : 0, x.v ? 'Ja' : 'Nee', '')
+  if (x.t === 'cnt') return W('Telling', x.n || '', x.v === '' || x.v == null ? '' : x.v, 'Geteld bij afsluiten', '')
+  return W(t ? (t.uitgave ? 'Uitgave' : x.so === 'Bijdrage' ? 'Bijdrage' : 'Inleg') : x.so || 'Inleg', t ? t.naam : x.n, t ? t.v : x.v, t ? METHODES[t.methode] + (t.weg || t.storno ? ' (geannuleerd)' : '') : '', x.txid, '')
+}
+export const nieuwPotId = nieuwId
+
+export async function schrijfPotten(kopie, rijen) {
+  const id = await controleer(kopie)
+  await zorgTab(id, TAB_PT, KOP_PT)
+  await zetOnderaan(id, TAB_PT, rijen, 'USER_ENTERED')
 }

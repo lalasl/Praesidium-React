@@ -17,11 +17,17 @@ import Meer from './pages/Meer.jsx'
 import Instellingen from './pages/Instellingen.jsx'
 import { LidPagina } from './pages/Leden.jsx'
 import { AanwezigheidsLijst } from './pages/Aanwezigheid.jsx'
+import { PotPagina } from './pages/Pot.jsx'
 
 function Deurlijst() {
   const { id } = useParams()
   const [qs] = useSearchParams()
   return <AanwezigheidsLijst id={id} al={!!qs.get('al')} />
+}
+
+function PotRoute() {
+  const { id } = useParams()
+  return <PotPagina id={id} />
 }
 
 function Schuld() {
@@ -51,6 +57,7 @@ export default function App() {
         <Route path="/functie/:k/:deel" element={<LijstPagina />} />
         <Route path="/functie/quaestor/sd/:naam" element={<Schuld />} />
         <Route path="/functie/quaestor/att/:id" element={<Deurlijst />} />
+        <Route path="/functie/quaestor/pot/:id" element={<PotRoute />} />
         <Route path="/functie/:k/:deel/:id" element={<RijPagina />} />
         <Route path="/ledenlijst" element={<LijstPagina vast={{ k: 'abactis', deel: 'll', naam: 'Ledenlijst' }} />} />
         <Route path="/ledenlijst/:id" element={<RijPagina vast={{ k: 'abactis', deel: 'll' }} />} />
