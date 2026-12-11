@@ -3,8 +3,8 @@ import { useStore, isKlaar, magBewerken, niveau } from '../data/store.jsx'
 import { Terug, Titel, Lijst, KopTussen, Knop, Kaart, Label } from '../components/ui.jsx'
 import { Icoon } from '../components/Icoon.jsx'
 import TaakRij from '../components/TaakRij.jsx'
-import { Tegels } from '../components/Menu.jsx'
-import { functieLijst, functieNaam, groepen, FUNCTIE_ICOON } from '../data/menu.js'
+import { Tegels, WachtOpJou } from '../components/Menu.jsx'
+import { functieLijst, functieNaam, groepen, wachtOpJou, FUNCTIE_ICOON } from '../data/menu.js'
 
 // De pagina van één functie, opgebouwd zoals in de huidige app: bovenaan wie ze doet en wat jij mag,
 // dan de tegels van haar onderdelen, dan haar taken en onderaan "Over deze functie".
@@ -36,10 +36,11 @@ export default function FunctiePagina() {
         <Label>{NIVEAU[lvl] || 'Bekijken'}</Label>
       </Kaart>
 
+      <WachtOpJou rijen={wachtOpJou(store, k)} naarTaken={() => document.getElementById('taken-functie')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
       {G.length > 0 && <Tegels k={k} groepen={G} />}
       {VOLGT[k] && <p className="m-0 text-klein text-muted">{VOLGT[k]}</p>}
 
-      <section className="flex flex-col gap-2.5">
+      <section id="taken-functie" className="flex flex-col gap-2.5 scroll-mt-20">
         <KopTussen>Taken van dit onderdeel</KopTussen>
         {T.length ? <Lijst>{T.map((t) => <TaakRij key={t.id} t={t} />)}</Lijst>
           : <p className="m-0 text-basis text-muted">Nog geen taken.</p>}

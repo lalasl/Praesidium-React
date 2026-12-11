@@ -108,3 +108,28 @@ export function mijnTaken(store) {
   const L = store.taken.filter((t) => isVanMij(t, store.ik) && !isKlaar(t))
   return [L.length, L.filter((t) => t.deadline && t.deadline < vandaag()).length]
 }
+
+// Wat er bij een functie op jou wacht (zoals "Wacht op jou" in de huidige app): [{ naar, label, n }]
+export function wachtOpJou(store, k) {
+  const W = []
+  const b = store.boekhouding
+  if (k === 'quaestor' && b && (b.rol === 'Quaestor' || store.modus !== 'echt')) {
+    const p = (b.potten || []).filter((x) => !x.weg && x.st === 'wacht').length
+    if (p) W.push({ naar: '/functie/quaestor/pot', label: 'Pot ter goedkeuring', n: p })
+    const lid = (n) => b.leden.find((m) => BK.sleutel(m.naam) === BK.sleutel(n))
+    const boven = BK.schuldenPerLid(b.boekingen).filter((o) => BK.waarschuwing(b.lim, lid(o.naam)?.status || '', o.totaal)).length
+    if (boven) W.push({ naar: '/functie/quaestor/sd', label: 'Leden boven hun schuldlimiet', n: boven })
+  }
+  const t = openTakenVan(store, k)
+  if (t) W.push({ naar: `/functie/${k}`, taken: true, label: `Open taken van ${k === 'vice' ? 'de vice-praeses' : 'de ' + String((store.functies || VOORBEELD).find((f) => f.k === k)?.titel || k).toLowerCase()}`, n: t })
+  return W
+}
+
+// Klein label onder de clubnaam bovenaan: jouw functie(s), anders je rol.
+export function kopLabel(store) {
+  const M = mijnFuncties(store).map(functieNaam)
+  if (M.length) return M.join(', ')
+  const H = functieLijst(store).filter((f) => (f.helpers || []).some((h) => zelfde(h, store.ik)))
+  if (H.length) return 'Helper ' + H.map((f) => functieNaam(f).toLowerCase()).join(', ')
+  return store.echt ? 'Praesidium' : 'Voorbeeld'
+}

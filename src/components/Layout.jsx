@@ -3,7 +3,7 @@ import { Icoon } from './Icoon.jsx'
 import { useStore } from '../data/store.jsx'
 import { useNieuweVersie, versieNaam } from '../data/versie.js'
 import { HoofdMenu } from './Menu.jsx'
-import { mijnFuncties, mijnTaken, functieNaam, openTakenVan, FUNCTIE_ICOON } from '../data/menu.js'
+import { mijnFuncties, mijnTaken, functieNaam, openTakenVan, FUNCTIE_ICOON, kopLabel } from '../data/menu.js'
 
 
 function Melding() {
@@ -46,19 +46,17 @@ function Melding() {
 }
 
 function Kop() {
-  const { club } = useStore()
+  const store = useStore()
+  const { club } = store
   return (
     <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-vlak px-5 py-3">
-      <span className="flex size-9 items-center justify-center rounded-veld bg-club text-sm font-bold text-op-club" aria-hidden="true">{club.kort}</span>
+      <Link to="/" aria-label="Naar het startscherm" className="flex size-9 shrink-0 items-center justify-center rounded-veld bg-club text-sm font-bold text-op-club no-underline">{club.kort}</Link>
       <div className="min-w-0 flex-1">
-        <div className="text-base font-semibold">{club.naam}</div>
-        <div className="text-xs text-muted">Werkjaar {club.werkjaar}</div>
+        <Link to="/" className="block truncate text-base font-semibold text-ink no-underline">{club.naam}</Link>
+        <div className="truncate text-xs text-muted">{kopLabel(store)}</div>
       </div>
       <Link to="/zoeken" aria-label="Zoeken" className="flex size-11 items-center justify-center rounded-veld border border-line text-ink">
         <Icoon naam="search" size={18} aria-hidden="true" />
-      </Link>
-      <Link to="/taken" aria-label="Meldingen" className="flex size-11 items-center justify-center rounded-veld border border-line text-ink">
-        <Icoon naam="bell" size={18} aria-hidden="true" />
       </Link>
     </header>
   )
@@ -98,7 +96,7 @@ function OnderMenu() {
 
 function ZijMenu() {
   return (
-    <aside className="sticky top-16 hidden max-h-[calc(100dvh-4rem)] w-64 shrink-0 overflow-y-auto p-4 lg:block">
+    <aside className="sticky top-16 hidden max-h-[calc(100dvh-4rem)] min-h-[calc(100dvh-4rem)] w-68 shrink-0 overflow-y-auto border-r border-line bg-vlak px-3 py-3 lg:block">
       <HoofdMenu />
     </aside>
   )
@@ -111,9 +109,9 @@ export default function Layout({ children }) {
     <div className="min-h-full" style={kleur}>
       <Melding />
       <Kop />
-      <div className="mx-auto flex max-w-6xl items-start">
+      <div className="flex items-start">
         <ZijMenu />
-        <main className="min-w-0 flex-1 px-5 pt-4 pb-28 lg:pb-10">{children}</main>
+        <main className="min-w-0 flex-1 px-5 pt-4 pb-28 lg:pb-10"><div className="mx-auto max-w-3xl">{children}</div></main>
       </div>
       <OnderMenu />
     </div>

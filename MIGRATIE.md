@@ -10,9 +10,10 @@ Legende: **klaar**, **deels** (werkt, maar zonder een onderdeel van de huidige a
 | Huidige app | Nieuwe versie | Stand |
 |---|---|---|
 | Menu: zijmenu met functies en hun onderdelen, gsm-balk met je eigen functie, Meer = hetzelfde menu | menu (`src/data/menu.js`, `src/components/Menu.jsx`) | klaar |
-| Functiepagina: kaart met verantwoordelijke en rechten, tegels per groep, taken, over deze functie | Functie | klaar |
+| Functiepagina: kaart met verantwoordelijke en rechten, Wacht op jou, tegels per groep (2 kolommen), taken, over deze functie | Functie | klaar |
+| Kop: clublogo, clubnaam met je functie eronder, zoeken | kop | klaar (bel volgt met Meldingen) |
 | Aanmelden met Google, club kiezen | Instellingen | klaar (met testkopie) |
-| Start / Vandaag | Start | deels (je eigen functie staat erop; kasgrafiek is nog een voorbeeld) |
+| Start / Vandaag | Start | klaar: volgende activiteit met voortgang van de taken, jouw taken (4 + Alle taken), kleine maandkalender, per eigen functie Wacht op jou en tegels. Volgt: Voor iedereen (bonnetje indienen, mijn rekening) voor wie geen functie heeft |
 | Zoeken | Zoeken | deels (zoekt in activiteiten, taken, leden, liederen) |
 | Meldingen, Wijzigingen (onderaan het menu) | menu | volgt |
 | Account, accounts en helpers | Meer | volgt |

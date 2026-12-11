@@ -11,7 +11,7 @@ import { kort } from '../data/datum.js'
 function Item({ naar, icoon, label, sub, aantal, laat, actief, in: ingesprongen }) {
   return (
     <Link to={naar} aria-current={actief ? 'page' : undefined}
-      className={`flex min-h-10 items-center gap-3 rounded-xl px-3 py-1.5 no-underline ${ingesprongen ? 'pl-10 text-klein' : 'text-basis'} ${actief ? 'bg-club-soft text-club' : 'text-ink hover:bg-vlak2'}`}>
+      className={`flex items-center gap-3 rounded-xl px-3 no-underline ${ingesprongen ? 'min-h-8 py-1 pl-10 text-klein' : 'min-h-10 py-1.5 text-basis'} ${actief ? 'bg-club-soft text-club' : 'text-ink hover:bg-vlak2'}`}>
       {!ingesprongen && <Icoon naam={icoon} size={18} />}
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{label}</span>
@@ -71,7 +71,7 @@ export function Tegels({ k, groepen }) {
   return groepen.map(([g, L]) => (
     <section key={g || 'delen'} className="flex flex-col gap-2">
       {g && <h2 className="m-0 text-basis font-semibold text-tekst2">{g}</h2>}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3">
         {L.map(({ d, naam }) => {
           const [tekst, aantal] = stand(store, k, d)
           return (
@@ -86,4 +86,27 @@ export function Tegels({ k, groepen }) {
       </div>
     </section>
   ))
+}
+
+// "Wacht op jou": rijen met een teller, zoals in de huidige app.
+export function WachtOpJou({ rijen, naarTaken }) {
+  if (!rijen.length) return null
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="m-0 text-basis font-semibold text-tekst2">Wacht op jou</h2>
+      <div className="overflow-hidden rounded-2xl border border-line bg-vlak">
+        {rijen.map((r) => {
+          const inhoud = (<>
+            <span className="min-w-0 flex-1">{r.label}</span>
+            <span className="rounded-full bg-fout px-2 text-mini font-semibold text-op-club">{r.n}</span>
+            <Icoon naam="chevron-right" size={16} className="text-zwak" />
+          </>)
+          const stijl = 'flex min-h-12 w-full items-center gap-3 border-b border-line px-4 py-2.5 text-left text-basis text-ink no-underline last:border-b-0 hover:bg-zacht'
+          return r.taken && naarTaken
+            ? <button key={r.label} onClick={naarTaken} className={stijl}>{inhoud}</button>
+            : <Link key={r.label} to={r.naar} className={stijl}>{inhoud}</Link>
+        })}
+      </div>
+    </section>
+  )
 }
