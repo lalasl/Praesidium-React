@@ -55,14 +55,21 @@ export async function start({ sheets = basis(), wie = 'jonas@voorbeeld.be', pad 
     const S = sheets[mm[1]], rest = decodeURIComponent(mm[2])
     if (rest === '' && m === 'GET') {
       if (u.searchParams.get('fields')?.includes('developerMetadata')) return J({ developerMetadata: [] })
-      return J({ sheets: Object.keys(S).map((t, i) => ({ properties: { title: t, sheetId: i, gridProperties: { rowCount: 1000 } } })) })
+      return J({ sheets: Object.keys(S).filter((t) => t !== '__notes').map((t, i) => ({ properties: { title: t, sheetId: i, gridProperties: { rowCount: 1000 } } })) })
     }
-    if (rest === ':batchUpdate') { const q = JSON.parse(body); q.requests.forEach((x) => { if (x.addSheet) S[x.addSheet.properties.title] = [] }); log.push(['batch', mm[1], q.requests.map((x) => Object.keys(x)[0])]); return J({ replies: [] }) }
+    if (rest === ':batchUpdate') {
+      const q = JSON.parse(body), titels = Object.keys(S)
+      q.requests.forEach((x) => {
+        if (x.addSheet) S[x.addSheet.properties.title] = []
+        if (x.updateCells?.start) { const st = x.updateCells.start, T = S[titels[st.sheetId]], v = x.updateCells.rows[0].values[0]; while (T.length <= st.rowIndex) T.push([]); while (T[st.rowIndex].length <= st.columnIndex) T[st.rowIndex].push(''); const u = v.userEnteredValue || {}; T[st.rowIndex][st.columnIndex] = u.numberValue ?? u.stringValue ?? u.boolValue ?? ''; if (v.note) (S.__notes ||= []).push([titels[st.sheetId], st.rowIndex, v.note]) }
+      })
+      log.push(['batch', mm[1], q.requests.map((x) => Object.keys(x)[0])]); return J({ replies: [] })
+    }
     if (rest === '/values:batchGet') return J({ valueRanges: u.searchParams.getAll('ranges').map((x) => ({ values: S[parseRange(x)[0]] })) })
     if (rest === '/values:batchUpdate') { const q = JSON.parse(body); log.push(['update', mm[1], q.data.map((d) => d.range)]); q.data.forEach((d) => { const [t, a] = parseRange(d.range); const [c, rr] = cellRef(a); const T = S[t]; while (T.length <= rr) T.push([]); while (T[rr].length <= c) T[rr].push(''); T[rr][c] = d.values[0][0] }); return J({}) }
     if (rest.startsWith('/values/') && rest.endsWith(':append')) { const [t] = parseRange(rest.slice(8, -7)); const q = JSON.parse(body); S[t].push(q.values[0]); log.push(['append', mm[1], t]); return J({}) }
     if (rest.startsWith('/values/') && m === 'PUT') { const [t, a] = parseRange(rest.slice(8)); const v = JSON.parse(body).values; const r0 = +(a.match(/^[A-Z]+(\d+)/) || [0, 1])[1] - 1; log.push(['put', mm[1], t, a, u.searchParams.get('valueInputOption')]); v.forEach((x, i) => { S[t][r0 + i] = x }); return J({}) }
-    if (rest.startsWith('/values/')) { const [t, a] = parseRange(rest.slice(8)); const rr = a.match(/^[A-Z]+(\d+):[A-Z]+(\d+)$/); return J({ values: rr ? (S[t] || []).slice(+rr[1] - 1, +rr[2]) : (S[t] || []) }) }
+    if (rest.startsWith('/values/')) { const [t, a] = parseRange(rest.slice(8)); const rr = a.match(/^[A-Z]+(\d+):[A-Z]+(\d*)$/); return J({ values: rr ? (S[t] || []).slice(+rr[1] - 1, rr[2] ? +rr[2] : undefined) : (S[t] || []) }) }
     console.log('ONBEKEND', m, u.href); return r.fulfill({ status: 404, body: '{}' })
   })
   await p.goto(U)

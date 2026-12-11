@@ -3,7 +3,7 @@ import * as BK from '../google/boekhouding.js'
 // Acties van de boekhouding die bij de nieuwe onderdelen horen (aanwezigheid, ...).
 // Het scherm past zich meteen aan; in het echt schrijft "bewaar" daarna naar de testkopie
 // (en zet de vorige toestand terug als dat niet lukt).
-export function boekActies({ data, setData, bewaar, laatste, boek }) {
+export function boekActies({ data, setData, bewaar, laatste, boek, wacht }) {
   const echt = data.modus === 'echt'
   const kopie = data.kopie
   const ik = data.ik
@@ -157,5 +157,20 @@ export function boekActies({ data, setData, bewaar, laatste, boek }) {
     return k
   }
 
-  return { bewaarTelling, bonIndienen, bonInboeken, bonAfwijzen, bonStatus, nieuweLijst, pasLijstAan, zetOpLijst, pasLidAan, herinner, zetGecontroleerd, nieuwePot, pasPotAan, zetPotDeel, potBoek }
+  // ---------- naar kas- en bankboek ----------
+  // Pas na 6 seconden naar de testkopie: tot dan kan je het met "Ongedaan maken" terugdraaien.
+  const zetInb = (ids, aan) => setData((d) => ({ ...d, boekhouding: { ...d.boekhouding, boekingen: d.boekhouding.boekingen.map((t) => (ids.includes(t.id) ? { ...t, inb: aan } : t)) } }))
+  const naarBoek = (ids) => {
+    const T = laatste.current.boekhouding.boekingen.filter((t) => ids.includes(t.id))
+    zetInb(ids, true)
+    const k = 'kb:' + ids.join(',')
+    if (echt) {
+      const nu = () => { delete wacht.current[k]; bewaar(() => BK.kbOvernemen(kopie, T), () => zetInb(ids, false), 'Overnemen naar kas- en bankboek') }
+      wacht.current[k] = { nu, t: setTimeout(nu, 6000) }
+    }
+    return k
+  }
+  const naarBoekTerug = (k, ids) => { if (wacht.current[k]) { clearTimeout(wacht.current[k].t); delete wacht.current[k] } zetInb(ids, false) }
+
+  return { naarBoek, naarBoekTerug, bewaarTelling, bonIndienen, bonInboeken, bonAfwijzen, bonStatus, nieuweLijst, pasLijstAan, zetOpLijst, pasLidAan, herinner, zetGecontroleerd, nieuwePot, pasPotAan, zetPotDeel, potBoek }
 }

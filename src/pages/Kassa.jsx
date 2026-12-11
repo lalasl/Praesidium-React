@@ -15,7 +15,7 @@ const zetKlad = (v) => { try { localStorage.setItem(SLEUTEL, JSON.stringify(v)) 
 
 // Het kasboek wordt één keer per sessie gelezen (enkel lezen).
 let boekenCache = null
-function useKasboek(store) {
+export function useKasboek(store) {
   const [boeken, setBoeken] = useState(store.modus === 'echt' ? boekenCache : [{ t: 'Kasboek', rows: [{ datum: '2026-12-01', inn: 250, out: 0 }], open: 100 }])
   const [fout, setFout] = useState('')
   useEffect(() => {

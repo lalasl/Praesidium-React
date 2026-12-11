@@ -1,4 +1,4 @@
-import { vraagDrive, zetOnderaan, leesMetadata, tabbladen, maakTab, leesBlad, leesBereik, schrijfCellen, kolom } from './api.js'
+import { vraagDrive, zetOnderaan, leesMetadata, tabbladen, maakTab, leesBlad, leesBereik, schrijfCellen, kolom, sheetVerzoeken, tabInfo } from './api.js'
 import { datum } from './kaart.js'
 
 // De boekhouding van de quaestor, in hetzelfde formaat als de huidige app.
@@ -105,7 +105,7 @@ export const subsVoor = (cats, h) => cats.s.filter((x) => !cats.m[x] || !h || ca
 
 export function leesBoekingen(w, inst) {
   const k = kolommen(w[0])
-  const I = { id: k('ID', 0), d: k('Datum', 1), n: k('Lid', 2), o: k('Omschrijving', 3), h: k('Hoofdcategorie', 4), s: k('Subcategorie', 5), m: k('Betaalwijze', 6), v: k('Bedrag', 7), t: k('Type', 8), r: k('Verwijst naar', 9), w: k('Ingevoerd door', 10), ts: k('Tijdstip', 11), rol: k('Rol', 12), adv: k('Voorgeschoten door', 13), chk: k('Gecontroleerd', 14), test: k('Testmodus', 15) }
+  const I = { id: k('ID', 0), d: k('Datum', 1), n: k('Lid', 2), o: k('Omschrijving', 3), h: k('Hoofdcategorie', 4), s: k('Subcategorie', 5), m: k('Betaalwijze', 6), v: k('Bedrag', 7), t: k('Type', 8), r: k('Verwijst naar', 9), w: k('Ingevoerd door', 10), ts: k('Tijdstip', 11), rol: k('Rol', 12), adv: k('Voorgeschoten door', 13), chk: k('Gecontroleerd', 14), test: k('Testmodus', 15), inb: k('In kas-/bankboek', 16) }
   const weg = new Set(inst?.verwijderd || [])
   const L = []
   ;(w || []).slice(1).forEach((r) => {
@@ -120,7 +120,7 @@ export function leesBoekingen(w, inst) {
     const uitgave = type === 'uitgave' || type === 'terugbetaling'
     // Bij een uitgave verwijst de kolom naar het bonnetje, anders naar de boeking (afbetaling, storno).
     const ver = tekst(r[I.r]), bon = type === 'uitgave' ? ver : ''
-    L.push({ id, datum: d, naam, oms, h: tekst(r[I.h]), s: tekst(r[I.s]), methode, v, type, ref: bon ? '' : ver, bon, wie: tekst(r[I.w]), ts, rol: tekst(r[I.rol]), adv: tekst(r[I.adv]), chk: waar(r[I.chk]), storno: type === 'storno', uitgave })
+    L.push({ id, datum: d, naam, oms, h: tekst(r[I.h]), s: tekst(r[I.s]), methode, v, type, ref: bon ? '' : ver, bon, wie: tekst(r[I.w]), ts, rol: tekst(r[I.rol]), adv: tekst(r[I.adv]), chk: waar(r[I.chk]), inb: waar(r[I.inb]), storno: type === 'storno', uitgave })
   })
   return koppel(L)
 }
@@ -595,4 +595,102 @@ export function verwachtInKas(boeken, B) {
   const T = B.filter((t) => t.methode === 'cash' && !t.weg && !t.storno && (t.datum || '') > laatste)
   const app = Math.round(T.reduce((a, t) => a + t.v, 0) * 100)
   return { kas, app, n: T.length, laatste, tot: kas + app }
+}
+
+// ---------- naar kas- en bankboek ----------
+// Zoals de huidige app: betalingen uit de app (cash naar het kasboek, Payconiq en overschrijving naar het bankboek)
+// die nog niet in een boek staan. Overnemen zet ze als gewone regels onder de laatste regel, met een notitie met het ID,
+// en vinkt "In kas-/bankboek" aan bij de boeking. Alles enkel in de testkopie.
+export const KBM = { cash: 'kas', payconiq: 'bank', overschrijving: 'bank' }
+const kbDag = (d) => Math.round(Date.parse(String(d).slice(0, 10) + 'T12:00:00Z') / 864e5)
+const kbSer = (d) => { const [y, m, x] = String(d).slice(0, 10).split('-').map(Number); return Math.round((Date.UTC(y, m - 1, x) - Date.UTC(1899, 11, 30)) / 864e5) }
+export const kbNotitieId = (n) => { const m = /\(ID ([^)\s]+)\)/.exec(String(n || '')); return m ? m[1] : '' }
+const isWinkel = (t) => t.uitgave && !t.ref
+export function kbTekst(t) {
+  const ty = typeVan(t), lid = isWinkel(t) ? '' : t.naam || ''
+  const om = String(isWinkel(t) ? t.oms || t.naam : t.oms || '').replace(/^(afbetaling|terugbetaling)\s*:?\s*/i, '')
+  const sub = t.s || '', wat = om || (sub && !/ - \d+$/.test(sub) ? sub : String(t.h || '').toLowerCase())
+  const d = ty === 'Afbetaling' ? 'Afbetaling schuld ' + lid + (om ? ': ' + om : '') : ty === 'Uitgave' ? (om || lid) : ty === 'Terugbetaling' ? 'Terugbetaling voorschot ' + (lid || t.adv || '') + (om ? ': ' + om : '') : 'Betaling ' + wat + (lid ? ' ' + lid : '')
+  return t.storno ? 'Correctie (geannuleerd in de app): ' + d : d
+}
+export const kbBoeken = (boeken) => { const o = {}; (boeken || []).forEach((b) => { const k = /kas/i.test(b.t) ? 'kas' : /bank/i.test(b.t) ? 'bank' : ''; if (k && !o[k]) o[k] = b }); return o }
+
+// Welke betalingen nog niet in een boek staan. Bestaande regels in het boek met hetzelfde bedrag, een datum
+// dicht bij en de naam in de omschrijving tellen als "staat er al" (zelfde rondes als de huidige app).
+export function kbLijst(boeken, B) {
+  const bk = kbBoeken(boeken)
+  if (!bk.kas && !bk.bank) return { klaar: false, todo: [] }
+  let start = ''
+  Object.values(bk).forEach((b) => b.rows.forEach((r) => { if (!start || r.datum < start) start = r.datum }))
+  const gestorneerd = new Set(B.filter((t) => t.storno && t.ref).map((t) => t.ref))
+  const kand = B.filter((t) => KBM[t.methode] && !t.inb && !t.storno && !t.weg && !gestorneerd.has(t.id) && t.v && (!start || t.datum >= start))
+  const rijen = {}
+  ;['kas', 'bank'].forEach((k) => { rijen[k] = bk[k] ? bk[k].rows.filter((r) => !r.app).map((r) => ({ rw: r.rw, d: kbDag(r.datum), o: sleutel(r.oms), inC: Math.round(r.inn * 100), uitC: Math.round(r.out * 100) })) : [] })
+  const gebruikt = new Set(), klaar = new Set()
+  const K = kand.map((t) => ({ t, b: KBM[t.methode], d: kbDag(t.datum), lid: isWinkel(t) ? '' : sleutel(t.naam), ty: typeVan(t) }))
+  const past = (k, x, los) => {
+    if (k.lid && !x.o.includes(k.lid)) return false
+    if (los) return true
+    const af = /afbetal|schuld/.test(x.o)
+    if (k.ty === 'Afbetaling' && !af) return false
+    if (k.ty === 'Boeking' && /afbetal/.test(x.o)) return false
+    return true
+  }
+  const zoek = (k, c, max, los) => {
+    let best = null, bd = 1e9
+    rijen[k.b].forEach((x) => { if (gebruikt.has(k.b + x.rw)) return; if ((c > 0 ? x.inC : x.uitC) !== Math.abs(c)) return; const dd = Math.abs(x.d - k.d); if (dd > max || dd >= bd || !past(k, x, los)) return; best = x; bd = dd })
+    return best
+  }
+  const ronde = (max, los) => {
+    K.forEach((k) => { if (klaar.has(k.t.id)) return; const x = zoek(k, Math.round(k.t.v * 100), max, los); if (x) { gebruikt.add(k.b + x.rw); klaar.add(k.t.id) } })
+    const G = {}
+    K.forEach((k) => { if (klaar.has(k.t.id) || !k.lid) return; const g = [k.b, k.lid, k.d, k.t.v > 0 ? 1 : -1, k.ty === 'Afbetaling' ? 'a' : 'b'].join('|'); (G[g] = G[g] || []).push(k) })
+    Object.values(G).forEach((L) => { if (L.length < 2) return; const x = zoek(L[0], L.reduce((a, k) => a + Math.round(k.t.v * 100), 0), max, los); if (x) { gebruikt.add(L[0].b + x.rw); L.forEach((k) => klaar.add(k.t.id)) } })
+  }
+  ronde(0, false); ronde(0, true); ronde(14, false); ronde(14, true)
+  return { klaar: true, todo: kand.filter((t) => !klaar.has(t.id)).sort((a, b) => a.datum.localeCompare(b.datum) || a.ts - b.ts), gevonden: klaar.size, start }
+}
+
+// Zet de gekozen betalingen in het kas- of bankboek van de testkopie en vinkt ze aan bij de boekingen.
+export async function kbOvernemen(kopie, T) {
+  const id = await controleer(kopie)
+  const P = (await tabInfo(id)).filter((p) => !p.hidden && /kas|bank/i.test(p.title))
+  const B = {}
+  for (const p of P) {
+    const o = boekKop(await leesBereik(id, p.title, 'A1:Z15'))
+    const k = /kas/i.test(p.title) ? 'kas' : 'bank'
+    if (o && o.desc >= 0 && !B[k]) B[k] = { t: p.title, sid: p.sheetId, rc: p.gridProperties?.rowCount || 1000, ...o }
+  }
+  const reqs = []
+  for (const k of Object.keys(B)) {
+    const W = T.filter((t) => KBM[t.methode] === k).sort((a, b) => a.datum.localeCompare(b.datum) || a.ts - b.ts)
+    if (!W.length) continue
+    const b = B[k], f = b.row + 2
+    const vals = await leesBereik(id, b.t, `A${f}:Z`)
+    const cols = ['date', 'desc', 'h', 's', 'inn', 'out', 'amt'].map((x) => b[x]).filter((x) => x >= 0)
+    let last = f - 1
+    vals.forEach((r, j) => { if (cols.some((ci) => String(r[ci] ?? '').trim() !== '')) last = f + j })
+    if (last + W.length > b.rc) reqs.push({ appendDimension: { sheetId: b.sid, dimension: 'ROWS', length: W.length + 100 } })
+    W.forEach((t, j) => {
+      const rw = last + 1 + j
+      const zet = (ci, v, x) => { if (ci < 0) return; reqs.push({ updateCells: { start: { sheetId: b.sid, rowIndex: rw - 1, columnIndex: ci }, rows: [{ values: [{ userEnteredValue: v, ...(x || {}) }] }], fields: 'userEnteredValue' + (x?.note ? ',note' : '') + (x?.userEnteredFormat ? ',userEnteredFormat.numberFormat' : '') } }) }
+      zet(b.date, { numberValue: kbSer(t.datum) }, { userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'dd/mm/yyyy' } } })
+      zet(b.desc, { stringValue: kbTekst(t) }, { note: `Uit de Quaestor-app (ID ${t.id}). Laat deze notitie staan: zo weet de app dat deze betaling al in je boek staat.` })
+      if (t.h) zet(b.h, { stringValue: t.h })
+      if (t.s) zet(b.s, { stringValue: t.s })
+      if (b.inn >= 0) { if (t.v > 0) zet(b.inn, { numberValue: rond(t.v) }); else zet(b.out, { numberValue: rond(-t.v) }) } else zet(b.amt, { numberValue: rond(t.v) })
+      zet(b.nk, { boolValue: true })
+    })
+  }
+  if (!reqs.length) throw new Error('Geen kas- of bankboek gevonden om in te schrijven.')
+  await sheetVerzoeken(id, reqs)
+  // "In kas-/bankboek" aanvinken bij de boekingen.
+  const w = await leesBlad(id, 'Boekingen')
+  const kk = kolommen(w[0])
+  let c = kk('In kas-/bankboek', -1)
+  const C = []
+  if (c < 0) { c = Math.max(16, (w[0] || []).length); C.push({ tab: 'Boekingen', cel: kolom(c) + '1', waarde: 'In kas-/bankboek' }) }
+  const ids = new Set(T.map((t) => t.id))
+  w.forEach((r, i) => { if (i > 0 && ids.has(tekst(r[kk('ID', 0)]))) C.push({ tab: 'Boekingen', cel: kolom(c) + (i + 1), waarde: true }) })
+  await schrijfCellen(id, C, 'USER_ENTERED')
 }

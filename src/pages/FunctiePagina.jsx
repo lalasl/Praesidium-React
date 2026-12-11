@@ -9,7 +9,7 @@ import { functieLijst, functieNaam, groepen, wachtOpJou, FUNCTIE_ICOON } from '.
 // De pagina van één functie, opgebouwd zoals in de huidige app: bovenaan wie ze doet en wat jij mag,
 // dan de tegels van haar onderdelen, dan haar taken en onderaan "Over deze functie".
 const NIVEAU = { B: 'Beheren', M: 'Meewerken', K: 'Bekijken', S: 'Bekijken' }
-const VOLGT = { quaestor: 'Evenementkassa, kas- en bankboek en het verslag volgen nog. Tot dan doe je die in de huidige app.' }
+const VOLGT = { quaestor: 'Evenementkassa, het verslag en de voorraad volgen nog. Tot dan doe je die in de huidige app.' }
 
 export default function FunctiePagina() {
   const store = useStore()

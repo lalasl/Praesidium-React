@@ -202,6 +202,17 @@ export function voegRijToe(id, tab, rij) {
 // Zet rijen onder de laatste gevulde rij, zoals de huidige app (die vond "append" onbetrouwbaar:
 // rijen schoven soms een kolom op). invoer 'USER_ENTERED' laat Sheets datums en bedragen herkennen;
 // de app zet zelf een ' voor tekst die met = + - @ begint, zodat er nooit een formule ontstaat.
+// Meerdere wijzigingen aan een spreadsheet in één keer (Sheets batchUpdate), bv. regels in het kasboek zetten.
+export function sheetVerzoeken(id, requests) {
+  if (!requests.length) return Promise.resolve({})
+  return vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}:batchUpdate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requests }) })
+}
+// Titels, sheetId en aantal rijen van de tabbladen.
+export async function tabInfo(id) {
+  const m = await vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}?fields=sheets.properties(sheetId,title,hidden,gridProperties.rowCount)`)
+  return (m.sheets || []).map((s) => s.properties || {})
+}
+
 export async function zetOnderaan(id, tab, rijen, invoer = 'RAW') {
   if (!rijen.length) return
   const a = await vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${blad(tab, 'A:A')}`)

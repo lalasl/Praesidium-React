@@ -22,3 +22,4 @@ Alle tests gebruiken verzonnen namen en een nagebootste Google (niets gaat naar 
 | q1.mjs | quaestor in de voorbeeldversie |
 | t11.mjs | quaestor: bonnetjes indienen, inboeken, afwijzen, voor iedereen |
 | t12.mjs | quaestor: kassa tellen en vergelijken met het kasboek |
+| t13.mjs | quaestor: naar kas- en bankboek (herkennen, overnemen, ongedaan maken) |
