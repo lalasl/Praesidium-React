@@ -67,6 +67,11 @@ export default function Start() {
       <Kop rechts={<Link to="/kalender" className="text-klein text-club">Volledige kalender</Link>}>Kalender</Kop>
       <Kaart className="p-3"><Maand activiteiten={activiteiten} /></Kaart>
 
+      {!mijnFuncties(store).some((f) => f.k === 'quaestor') && store.boekhouding?.rol !== 'Quaestor' && (<>
+        <Kop>Voor iedereen</Kop>
+        <Tegels k="quaestor" groepen={[['', [{ d: 'bon', naam: 'Bonnetje indienen' }]]]} />
+      </>)}
+
       {mijnFuncties(store).map((f) => (
         <section key={f.k} className="flex flex-col gap-3">
           <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-line pt-4">

@@ -19,7 +19,7 @@ export const DEEL_ICOON = {
   sp: 'heart', po: 'image', wo: 'briefcase',
   spa: 'trophy', si: 'clipboard-check', su: 'medal',
   rg: 'book-open', sf: 'gavel', sn: 'user-check',
-  bk: 'banknote', att: 'list-checks', pot: 'hand-coins', bd: 'calendar-days', sd: 'receipt',
+  bk: 'banknote', att: 'list-checks', pot: 'hand-coins', bd: 'calendar-days', sd: 'receipt', bon: 'file-text',
 }
 
 // Voorbeeldfuncties met verzonnen namen, voor wie nog niet aangemeld is.
@@ -50,7 +50,7 @@ export const openTakenVan = (store, k) => store.taken.filter((t) => t.functie ==
 // De onderdelen van een functie, in groepjes: [[groepnaam of '', [deel, ...]], ...]
 const QUAESTOR_GROEPEN = [
   ['Tijdens een activiteit', ['bk', 'att', 'pot']],
-  ['Leden en geld', ['sd', 'bd']],
+  ['Leden en geld', ['sd', 'bd', 'bon']],
 ]
 export function groepen(k) {
   const naam = Object.fromEntries((FUNCTIE_DELEN[k] || []).map(([d, n]) => [d, n]))
@@ -66,6 +66,11 @@ export function stand(store, k, d) {
     if (k === 'quaestor' && store.boekhouding) {
       const B = store.boekhouding.boekingen
       if (d === 'bk') return ['Betaling of schuld', 0]
+      if (d === 'bon') {
+        if (store.modus === 'echt' && store.boekhouding.rol !== 'Quaestor') return ['Met een foto', 0]
+        const T = BK.bonTeDoen(store.boekhouding.bonnetjes || [], B), n = T.filter((x) => !BK.bonTeBetalen(x)).length
+        return [n ? `${n} te verwerken` : 'Met een foto', n]
+      }
       if (d === 'att') return ['Lijst bijhouden', 0]
       if (d === 'pot') {
         const n = store.boekhouding.rol === 'Quaestor' || store.modus !== 'echt' ? (store.boekhouding.potten || []).filter((p) => !p.weg && p.st === 'wacht').length : 0
@@ -119,6 +124,11 @@ export function wachtOpJou(store, k) {
     const lid = (n) => b.leden.find((m) => BK.sleutel(m.naam) === BK.sleutel(n))
     const boven = BK.schuldenPerLid(b.boekingen).filter((o) => BK.waarschuwing(b.lim, lid(o.naam)?.status || '', o.totaal)).length
     if (boven) W.push({ naar: '/functie/quaestor/sd', label: 'Leden boven hun schuldlimiet', n: boven })
+    const T = BK.bonTeDoen(b.bonnetjes || [], b.boekingen), f = T.filter(BK.bonTeBetalen).length
+    if (T.length - f) W.unshift({ naar: '/functie/quaestor/bon', label: 'Bonnetjes te verwerken', n: T.length - f })
+    if (f) W.unshift({ naar: '/functie/quaestor/bon', label: 'Facturen te betalen', n: f })
+    const a = BK.voorschottenOpen(b.boekingen).length
+    if (a) W.push({ naar: '/functie/quaestor/bon', label: 'Voorschotten terug te betalen', n: a })
   }
   const t = openTakenVan(store, k)
   if (t) W.push({ naar: `/functie/${k}`, taken: true, label: `Open taken van ${k === 'vice' ? 'de vice-praeses' : 'de ' + String((store.functies || VOORBEELD).find((f) => f.k === k)?.titel || k).toLowerCase()}`, n: t })

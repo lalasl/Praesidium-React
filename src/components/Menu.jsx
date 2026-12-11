@@ -31,6 +31,7 @@ export function HoofdMenu() {
   const nu = new Date().toISOString().slice(0, 10)
   const volgende = store.activiteiten.find((a) => (a.tot || a.datum) >= nu)
   const is = (p) => pathname === p || pathname.startsWith(p + '/')
+  const mijnFunctie = functieLijst(store).some((f) => f.k === 'quaestor' && isMijnFunctie(f, store)) || store.boekhouding?.rol === 'Quaestor'
 
   return (
     <nav aria-label="Hoofdmenu" className="flex flex-col gap-0.5">
@@ -54,6 +55,11 @@ export function HoofdMenu() {
           </div>
         )
       })}
+
+      {!mijnFunctie && (<>
+        <Groep>Voor iedereen</Groep>
+        <Item naar="/functie/quaestor/bon" icoon="file-text" label="Bonnetje indienen" sub="Met een foto" actief={is('/functie/quaestor/bon')} />
+      </>)}
 
       <div className="mt-3 flex flex-col gap-0.5 border-t border-line pt-3">
         <Item naar="/instellingen" icoon="settings" label="Instellingen" sub={store.echt ? 'Account, testkopie, versie' : 'Aanmelden, versie'} actief={is('/instellingen')} />

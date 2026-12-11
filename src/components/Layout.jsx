@@ -109,7 +109,7 @@ export default function Layout({ children }) {
     <div className="min-h-full" style={kleur}>
       <Melding />
       <Kop />
-      <div className="flex items-start">
+      <div className="flex items-start overflow-x-clip">
         <ZijMenu />
         <main className="min-w-0 flex-1 px-5 pt-4 pb-28 lg:pb-10"><div className="mx-auto max-w-3xl">{children}</div></main>
       </div>

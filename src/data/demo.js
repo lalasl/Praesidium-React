@@ -34,9 +34,6 @@ export const liederen = [
   { id: 'l3', titel: 'Stille nacht (studentikoos)', pagina: '214' },
 ]
 
-export const bonnetjes = [
-  { id: 'b1', winkel: 'Colruyt', activiteit: 'a1', bedrag: 189.13, status: 'wacht op goedkeuring' },
-]
 
 export const kas = [840, 905, 880, 990, 1040, 1095, 1152]
 
@@ -82,6 +79,10 @@ export const boekhouding = {
     { h: 'Lidgeld', s: '', p: { 'actief lid': 20, schacht: 20, 'oud-lid': 10 } },
   ],
   cats: { h: ['Cantus', 'Lidgeld', 'Andere'], s: ['Kerstcantus', 'Introcantus'], m: { Kerstcantus: 'Cantus', Introcantus: 'Cantus' } },
+  bonnetjes: [
+    { id: 'bn1', datum: dag(-2), winkel: 'Colruyt', totaal: 48.6, items: '', oms: 'Drank kerstcantus', wie: 'Lynx', ts: Date.parse(dag(-2) + 'T18:00:00'), status: 'Nieuw', txid: '', adv: 'Lynx', s: 'Kerstcantus', h: 'Cantus', soort: '', pay: 'adv', full: 0 },
+    { id: 'bn2', datum: dag(-1), winkel: 'Drukkerij De Pers', totaal: 120, items: '', oms: 'Affiches', wie: 'Pim', ts: Date.parse(dag(-1) + 'T10:00:00'), status: 'Nieuw', txid: '', adv: '', s: '', h: 'Andere', soort: '', pay: 'open', full: 0 },
+  ],
   boekingen: [
     bk('b1', -30, 'Jonas', 'Cantus', 'Introcantus', 'schuld', 5),
     bk('b2', -30, 'Lotte', 'Cantus', 'Introcantus', 'cash', 6),

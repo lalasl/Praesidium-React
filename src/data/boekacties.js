@@ -116,5 +116,37 @@ export function boekActies({ data, setData, bewaar, laatste, boek }) {
     return t
   }
 
-  return { nieuweLijst, pasLijstAan, zetOpLijst, pasLidAan, herinner, zetGecontroleerd, nieuwePot, pasPotAan, zetPotDeel, potBoek }
+  // ---------- bonnetjes en facturen ----------
+  const zetBn = (fn) => setData((d) => ({ ...d, boekhouding: { ...d.boekhouding, bonnetjes: fn(d.boekhouding.bonnetjes || []) } }))
+  const bon = (id) => (laatste.current.boekhouding.bonnetjes || []).find((b) => b.id === id)
+
+  // Een nieuw bonnetje (iedereen). b = { winkel, datum, totaal, oms, h, s, pay, adv }, foto = verkleinde JPEG (data-URL)
+  const bonIndienen = (v, foto) => {
+    const b = { id: BK.nieuwBonId(), ts: Date.now(), status: 'Nieuw', txid: '', items: '', soort: '', full: 0, wie: ik, ...v }
+    zetBn((L) => [...L, b])
+    if (echt) bewaar(() => BK.schrijfBonnetje(kopie, b, foto), () => zetBn((L) => L.filter((x) => x.id !== b.id)), 'Het bonnetje')
+    return b
+  }
+
+  const pasBonAan = (id, wijz, wat) => {
+    const oud = bon(id)
+    if (!oud) return
+    const nieuw = { ...oud, ...wijz }
+    zetBn((L) => L.map((b) => (b.id === id ? nieuw : b)))
+    if (echt) bewaar(() => BK.pasBonnetjeAan(kopie, nieuw), () => zetBn((L) => L.map((b) => (b.id === id ? oud : b))), wat)
+  }
+
+  // Inboeken als uitgave (quaestor): v = { v, datum, oms, h, s, methode, adv }
+  const bonInboeken = (id, v) => {
+    const b = bon(id)
+    if (!b) return null
+    const t = boek({ naam: b.winkel, h: v.h, s: v.s, methode: v.methode, v: -v.v, oms: v.oms, uitgave: true, adv: v.adv || '', bon: b.id, datum: v.datum })
+    if (!t) return null
+    pasBonAan(id, { status: 'Ingeboekt', txid: t.id, h: v.h, s: v.s, adv: v.adv || '', pay: v.methode === 'voorschot' ? 'adv' : b.pay === 'open' ? 'open' : 'club' }, 'Het inboeken')
+    return t
+  }
+  const bonAfwijzen = (id) => { const oud = bon(id)?.status; pasBonAan(id, { status: 'Afgewezen' }, 'Afwijzen'); return oud }
+  const bonStatus = (id, status) => pasBonAan(id, { status }, 'Ongedaan maken')
+
+  return { bonIndienen, bonInboeken, bonAfwijzen, bonStatus, nieuweLijst, pasLijstAan, zetOpLijst, pasLidAan, herinner, zetGecontroleerd, nieuwePot, pasPotAan, zetPotDeel, potBoek }
 }

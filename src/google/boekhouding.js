@@ -1,4 +1,4 @@
-import { vraagDrive, zetOnderaan, leesMetadata, tabbladen, maakTab, leesBlad, schrijfCellen, kolom } from './api.js'
+import { vraagDrive, zetOnderaan, leesMetadata, tabbladen, maakTab, leesBlad, leesBereik, schrijfCellen, kolom } from './api.js'
 import { datum } from './kaart.js'
 
 // De boekhouding van de quaestor, in hetzelfde formaat als de huidige app.
@@ -118,7 +118,9 @@ export function leesBoekingen(w, inst) {
     const type = tekst(r[I.t]).toLowerCase()
     let naam = tekst(r[I.n]), oms = tekst(r[I.o])
     const uitgave = type === 'uitgave' || type === 'terugbetaling'
-    L.push({ id, datum: d, naam, oms, h: tekst(r[I.h]), s: tekst(r[I.s]), methode, v, type, ref: tekst(r[I.r]), wie: tekst(r[I.w]), ts, rol: tekst(r[I.rol]), adv: tekst(r[I.adv]), chk: waar(r[I.chk]), storno: type === 'storno', uitgave })
+    // Bij een uitgave verwijst de kolom naar het bonnetje, anders naar de boeking (afbetaling, storno).
+    const ver = tekst(r[I.r]), bon = type === 'uitgave' ? ver : ''
+    L.push({ id, datum: d, naam, oms, h: tekst(r[I.h]), s: tekst(r[I.s]), methode, v, type, ref: bon ? '' : ver, bon, wie: tekst(r[I.w]), ts, rol: tekst(r[I.rol]), adv: tekst(r[I.adv]), chk: waar(r[I.chk]), storno: type === 'storno', uitgave })
   })
   return koppel(L)
 }
@@ -171,14 +173,14 @@ async function controleer(kopie) {
 export function rijVan(t) {
   return [
     "'" + t.id, t.datum, cel(t.naam || ''), cel(t.oms || ''), cel(t.h || ''), cel(t.s || ''), METHODES[t.methode], t.v, typeVan(t),
-    t.ref ? "'" + t.ref : '', cel(t.wie || ''), "'" + new Date(t.ts).toISOString(), t.rol || 'Helper', cel(t.adv || ''), t.chk ? 'Ja' : '', '',
+    t.ref ? "'" + t.ref : t.bon ? "'" + t.bon : '', cel(t.wie || ''), "'" + new Date(t.ts).toISOString(), t.rol || 'Helper', cel(t.adv || ''), t.chk ? 'Ja' : '', '',
   ]
 }
 
 // Maakt een boeking (of afbetaling) klaar. v = { naam, oms, h, s, methode, v, ref?, datum? }
 export const nieuweBoeking = (v, wie, rol) => ({
   id: nieuwId(), ts: Date.now(), datum: v.datum || vandaag(), naam: v.naam, oms: v.oms || '', h: v.h || '', s: v.s || '',
-  methode: v.methode, v: rond(v.v), ref: v.ref || '', wie, rol, adv: v.adv || '', chk: false, storno: false, uitgave: !!v.uitgave,
+  methode: v.methode, v: rond(v.v), ref: v.ref || '', bon: v.bon || '', wie, rol, adv: v.adv || '', chk: false, storno: false, uitgave: !!v.uitgave,
 })
 
 // Tegenboeking: de oorspronkelijke rij blijft staan, er komt een rij met het tegengestelde bedrag bij.
@@ -426,4 +428,94 @@ export async function schrijfPotten(kopie, rijen) {
   const id = await controleer(kopie)
   await zorgTab(id, TAB_PT, KOP_PT)
   await zetOnderaan(id, TAB_PT, rijen, 'USER_ENTERED')
+}
+
+// ---------- bonnetjes en facturen ----------
+// Zelfde tabbladen en kolommen als de huidige app. De foto staat (verkleind) in het verborgen tabblad
+// Bonnetjes-foto: kolom A het ID, daarna de foto in stukken van 40.000 tekens.
+export const TAB_BN = 'Bonnetjes'
+export const TAB_BF = 'Bonnetjes-foto'
+export const KOP_BN = ['ID', 'Datum', 'Winkel', 'Totaal', 'Artikelen', 'Omschrijving', 'Ingediend door', 'Ingediend op', 'Status', 'Boeking-ID', 'Voorgeschoten door', 'Testmodus', 'Subcategorie', 'Soort', 'Bestand', 'Map', 'Vervaldatum', 'Rekeningnummer', 'Mededeling', 'Factuurnummer', 'Betaald op', 'Bestand-ID', 'In kas-/bankboek', 'Betaald met', 'Totaal bonnetje (met privé)']
+const KOP_BF = ['ID', 'Foto (gebruikt door de app, niet aanpassen)']
+const BETAALD_MET = { club: 'Clubgeld', adv: 'Voorschot', open: 'Nog te betalen' }
+const BETAALD_TERUG = Object.fromEntries(Object.entries(BETAALD_MET).map(([k, v]) => [v.toLowerCase(), k]))
+export const nieuwBonId = nieuwId
+
+export function leesBonnetjes(w, cats) {
+  const k = kolommen(w?.[0] || KOP_BN)
+  const c = (r, naam, std) => r[k(naam, std)]
+  return (w || []).slice(1).map((r) => {
+    const id = tekst(c(r, 'ID', 0))
+    if (!id || waar(c(r, 'Testmodus', 11))) return null
+    const s = tekst(c(r, 'Subcategorie', 12))
+    const fid = tekst(c(r, 'Bestand-ID', 21))
+    return {
+      id, datum: datum(c(r, 'Datum', 1)) || '', winkel: tekst(c(r, 'Winkel', 2)), totaal: bedrag(c(r, 'Totaal', 3)) || 0,
+      items: tekst(c(r, 'Artikelen', 4)), oms: tekst(c(r, 'Omschrijving', 5)), wie: tekst(c(r, 'Ingediend door', 6)),
+      ts: Date.parse(tekst(c(r, 'Ingediend op', 7))) || 0, status: tekst(c(r, 'Status', 8)) || 'Nieuw', txid: tekst(c(r, 'Boeking-ID', 9)),
+      adv: tekst(c(r, 'Voorgeschoten door', 10)), s, h: (cats && cats.m[s]) || '', soort: tekst(c(r, 'Soort', 13)) === 'Factuur' ? 'f' : '',
+      fid, fdir: fid ? (tekst(c(r, 'Map', 15)) === 'Betaald' ? 'paid' : 'open') : '', due: datum(c(r, 'Vervaldatum', 16)) || '',
+      iban: tekst(c(r, 'Rekeningnummer', 17)), ogm: tekst(c(r, 'Mededeling', 18)), inv: tekst(c(r, 'Factuurnummer', 19)),
+      paid: datum(c(r, 'Betaald op', 20)) || '', cp: waar(c(r, 'In kas-/bankboek', 22)),
+      pay: BETAALD_TERUG[tekst(c(r, 'Betaald met', 23)).toLowerCase()] || '', full: bedrag(c(r, 'Totaal bonnetje (met privé)', 24)) || 0,
+    }
+  }).filter(Boolean)
+}
+
+// Precies de rij van de huidige app (bonRow).
+export const bonRij = (b) => ["'" + b.id, b.datum, cel(b.winkel || ''), b.totaal, cel(b.items || ''), cel(b.oms || ''), cel(b.wie || ''), "'" + new Date(b.ts || Date.now()).toISOString(), b.status || 'Nieuw', b.txid ? "'" + b.txid : '', cel(b.adv || ''), '', cel(b.s || ''), b.soort === 'f' ? 'Factuur' : 'Bonnetje', b.fid ? 'https://drive.google.com/file/d/' + b.fid + '/view' : '', b.fid ? (b.fdir === 'paid' ? 'Betaald' : 'Nog niet betaald') : '', b.due || '', b.iban || '', cel(b.ogm || ''), cel(b.inv || ''), b.paid || '', b.fid || '', b.cp ? 'Ja' : '', b.soort === 'f' ? '' : (BETAALD_MET[b.pay] || ''), b.full > 0 ? b.full : '']
+
+// Te verwerken: niet afgewezen, en nog niet ingeboekt (of de boeking werd geannuleerd).
+export function bonTeDoen(L, B) {
+  return L.filter((b) => {
+    if (b.status === 'Afgewezen') return false
+    if (b.status !== 'Ingeboekt') return true
+    const x = B.find((t) => t.id === b.txid)
+    return !!x && x.weg
+  })
+}
+export const bonTeBetalen = (b) => b.status === 'Nieuw' && (b.soort === 'f' || b.pay === 'open')
+// Voorschotten die de club nog moet teruggeven.
+export const voorschottenOpen = (B) => B.filter((t) => t.methode === 'voorschot' && t.uitgave && !t.weg && !t.storno && rond(-t.v + (t.betaald || 0)) > 0.005)
+export function voorschottenPerPersoon(B) {
+  const M = new Map()
+  voorschottenOpen(B).forEach((t) => {
+    const k = sleutel(t.adv || '')
+    if (!k) return
+    const o = M.get(k) || { naam: t.adv, L: [], X: 0 }
+    o.L.push(t)
+    o.X = rond(o.X + rond(-t.v + (t.betaald || 0)))
+    M.set(k, o)
+  })
+  return [...M.values()].sort((a, b) => a.naam.localeCompare(b.naam, 'nl'))
+}
+
+export async function schrijfBonnetje(kopie, b, foto) {
+  const id = await controleer(kopie)
+  await zorgTab(id, TAB_BN, KOP_BN)
+  await zorgTab(id, TAB_BF, KOP_BF)
+  if (foto) {
+    const v = [b.id]
+    for (let i = 0; i < foto.length; i += 40000) v.push(foto.slice(i, i + 40000))
+    await zetOnderaan(id, TAB_BF, [v], 'RAW')
+  }
+  await zetOnderaan(id, TAB_BN, [bonRij(b)], 'USER_ENTERED')
+}
+
+// Past de hele rij van een bonnetje aan (op ID), zoals de huidige app.
+export async function pasBonnetjeAan(kopie, b) {
+  const id = await controleer(kopie)
+  const A = await leesBereik(id, TAB_BN, 'A:A')
+  const i = A.findIndex((r, j) => j > 0 && tekst(r[0]) === b.id)
+  if (i < 0) throw new Error('Dit bonnetje staat niet meer in de testkopie.')
+  await schrijfCellen(id, bonRij(b).map((waarde, j) => ({ tab: TAB_BN, cel: kolom(j) + (i + 1), waarde })), 'USER_ENTERED')
+}
+
+// De foto van een bonnetje ophalen (enkel lezen).
+export async function leesBonFoto(gid, bonId) {
+  const A = await leesBereik(gid, TAB_BF, 'A:A')
+  const i = A.findIndex((r) => tekst(r[0]) === bonId)
+  if (i < 0) return ''
+  const r = (await leesBereik(gid, TAB_BF, `A${i + 1}:AZ${i + 1}`))[0] || []
+  return r.slice(1).join('')
 }

@@ -79,7 +79,9 @@
 }
 
 @layer app-base {
-html, body { overflow-x: clip; }
+
+/* Geen overflow op html/body: dat verbergt in Chrome open keuzelijsten (bovenste laag) zodra de pagina gescrold is.
+     Horizontaal overlopen vangt de hoofdkolom zelf op (min-w-0). */
 html, body, #root { height: 100%; }
 body {
   margin: 0;

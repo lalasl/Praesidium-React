@@ -62,7 +62,7 @@ export async function start({ sheets = basis(), wie = 'jonas@voorbeeld.be', pad 
     if (rest === '/values:batchUpdate') { const q = JSON.parse(body); log.push(['update', mm[1], q.data.map((d) => d.range)]); q.data.forEach((d) => { const [t, a] = parseRange(d.range); const [c, rr] = cellRef(a); const T = S[t]; while (T.length <= rr) T.push([]); while (T[rr].length <= c) T[rr].push(''); T[rr][c] = d.values[0][0] }); return J({}) }
     if (rest.startsWith('/values/') && rest.endsWith(':append')) { const [t] = parseRange(rest.slice(8, -7)); const q = JSON.parse(body); S[t].push(q.values[0]); log.push(['append', mm[1], t]); return J({}) }
     if (rest.startsWith('/values/') && m === 'PUT') { const [t, a] = parseRange(rest.slice(8)); const v = JSON.parse(body).values; const r0 = +(a.match(/^[A-Z]+(\d+)/) || [0, 1])[1] - 1; log.push(['put', mm[1], t, a, u.searchParams.get('valueInputOption')]); v.forEach((x, i) => { S[t][r0 + i] = x }); return J({}) }
-    if (rest.startsWith('/values/')) { const [t] = parseRange(rest.slice(8)); return J({ values: S[t] || [] }) }
+    if (rest.startsWith('/values/')) { const [t, a] = parseRange(rest.slice(8)); const rr = a.match(/^[A-Z]+(\d+):[A-Z]+(\d+)$/); return J({ values: rr ? (S[t] || []).slice(+rr[1] - 1, +rr[2]) : (S[t] || []) }) }
     console.log('ONBEKEND', m, u.href); return r.fulfill({ status: 404, body: '{}' })
   })
   await p.goto(U)

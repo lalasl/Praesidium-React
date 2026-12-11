@@ -303,7 +303,7 @@ export const FUNCTIE_DELEN = {
   procantor: [['li', 'Liederen'], ['lm', 'Vorige keren aangeleerd'], ['ov', 'Overhoren'], ['dl', 'Stand delen']],
   rp: [['sp', 'Sponsors'], ['po', 'Posts en affiches'], ['wo', 'Werkopdrachten'], ['sh', 'Shiften']],
   sport: [['spa', 'Sportactiviteiten'], ['si', 'Inschrijvingen'], ['su', 'Uitslagen']],
-  quaestor: [['bk', 'Boeken'], ['att', 'Aanwezigheid'], ['pot', 'Pot'], ['sd', 'Schulden'], ['bd', 'Per dag']],
+  quaestor: [['bk', 'Boeken'], ['att', 'Aanwezigheid'], ['pot', 'Pot'], ['sd', 'Schulden'], ['bd', 'Per dag'], ['bon', 'Bonnetjes en facturen']],
   dommor: [['rg', 'Regels en tradities'], ['sf', 'Cantus en straffen'], ['sn', 'Schachten opvolgen']],
 }
 

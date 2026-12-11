@@ -176,6 +176,12 @@ export async function leesBlad(id, tab) {
   return r.values || []
 }
 
+// Een stuk van een tabblad lezen, bv. 'A:A' of 'A12:AZ12'.
+export async function leesBereik(id, tab, a1) {
+  const r = await vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values/${blad(tab, a1)}?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`)
+  return r.values || []
+}
+
 // cellen = [{ tab, cel: 'B7', waarde }]
 export function schrijfCellen(id, cellen, invoer = 'RAW') {
   return vraag(`https://sheets.googleapis.com/v4/spreadsheets/${id}/values:batchUpdate`, {

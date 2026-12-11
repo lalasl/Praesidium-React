@@ -8,7 +8,8 @@ const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 // Zoeken is een gewone pagina met het veld bovenaan; het menu onderaan blijft staan.
 export default function Zoeken() {
-  const { activiteiten, taken, liederen, bonnetjes, leden } = useStore()
+  const { activiteiten, taken, liederen, leden, boekhouding } = useStore()
+  const bonnetjes = boekhouding?.bonnetjes || []
   const [q, setQ] = useState('')
   const z = norm(q.trim())
   const past = (...v) => z && v.some((x) => norm(String(x || '')).includes(z))
@@ -20,7 +21,7 @@ export default function Zoeken() {
     { kop: 'Taken', items: taken.filter((t) => past(t.titel, actNaam(t.activiteit), ...t.wie)).map((t) => ({ k: t.id, naar: `/taken/${t.id}`, icoon: 'check-square', titel: t.titel, sub: t.deadline ? `vóór ${kort(t.deadline)}` : "" })) },
     { kop: 'Leden', items: leden.filter((l) => past(l.naam, l.functie)).map((l) => ({ k: l.naam, naar: '/functie/praeses/pr', icoon: 'user', titel: l.naam, sub: l.functie })) },
     { kop: 'Liederen', items: liederen.filter((l) => past(l.titel)).map((l) => ({ k: l.id, naar: '/functie', icoon: 'music', titel: l.titel, sub: [l.pagina && `p. ${l.pagina}`, l.nieuw && `nieuwe codex ${l.nieuw}`].filter(Boolean).join(', ') })) },
-    { kop: 'Boekhouding', items: bonnetjes.filter((b) => past(b.winkel, actNaam(b.activiteit))).map((b) => ({ k: b.id, naar: '/functie', icoon: 'receipt', titel: `Bonnetje ${b.winkel}, ${actNaam(b.activiteit) || ''}`, sub: `${eur(b.bedrag)}, ${b.status}` })) },
+    { kop: 'Boekhouding', items: bonnetjes.filter((b) => past(b.winkel, b.oms, b.s)).map((b) => ({ k: b.id, naar: '/functie/quaestor/bon', icoon: 'receipt', titel: `Bonnetje ${b.winkel}`, sub: [eur(b.totaal), b.s || b.h, b.status].filter(Boolean).join(', ') })) },
   ].filter((g) => g.items.length)
 
   return (
