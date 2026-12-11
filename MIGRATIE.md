@@ -47,14 +47,14 @@ Legende: **klaar**, **deels** (werkt, maar zonder een onderdeel van de huidige a
 
 ## Quaestor (boekhouding)
 
-Alles hieronder volgt. Het is het grootste en meest gevoelige deel, en wordt in kleine stappen overgezet.
+Het grootste en meest gevoelige deel; het wordt in blokken overgezet. Tests: t7.mjs (boeken), t8.mjs (aanwezigheid, per dag).
 
 | Huidige app | Stand |
 |---|---|
 | Boeken (deurverkoop, prijzen, betaalwijzen) | klaar: lid kiezen of nieuw lid, prijs volgens status, cash/Payconiq/overschrijving/later betalen, waarschuwing bij dubbel boeken, annuleren met tegenboeking (storno) en „Ongedaan maken” |
-| Aanwezigheid (deurlijst) | volgt |
+| Aanwezigheid (deurlijst) | klaar: lijst per activiteit (datum, hoofd- en subcategorie), wie binnenkomt zoeken of als nieuwe naam toevoegen, wie al geboekt is staat er vanzelf op (met subcategorie tot 14 dagen ervoor of erna), cijfers (aanwezig, betaald, schuldenlijst, nog niet geboekt), boeken vanuit de lijst, van de lijst halen, notitie, lijst verwijderen met „Ongedaan maken”, lijst van vandaag bovenaan Boeken. Zelfde tabblad Aanwezigheid; de app voegt per wijziging een regel toe (laatste regel telt, zoals de huidige app leest) |
 | Potten | volgt |
-| Per dag, dagafsluiting | deels: boekingen per dag met totalen per betaalwijze en annuleren; dagafsluiting volgt |
+| Per dag, dagafsluiting | klaar: datum kiezen, cash, Payconiq, overschrijving, later te betalen, totaal ontvangen (om de kassa na te tellen), uitgaven uit de kas, per medewerker, alle boekingen met annuleren, nog niet geboekt met knop Boeken |
 | Leden en schulden, schuldenlijst, herinneringen | deels: schulden per persoon en betaling ontvangen (oudste schuld eerst); ledenbeheer en herinneringen volgen |
 | Verslag | volgt |
 | Bonnetjes en facturen (met foto's in Drive) | volgt |

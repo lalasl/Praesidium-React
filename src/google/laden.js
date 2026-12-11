@@ -38,7 +38,7 @@ export async function laadKopie(kopie, email) {
   vergeetToegang()
   sta([kopie.gid, kopie.pgid, kopie.map, ...(kopie.mappen || [])])
   const inst = await BK.leesInstellingenBoek(kopie.gid)
-  const boek = await leesTabs(kopie.gid, ['Gebruikers', 'Leden', 'Prijzen', inst.catTab, 'Boekingen'])
+  const boek = await leesTabs(kopie.gid, ['Gebruikers', 'Leden', 'Prijzen', inst.catTab, 'Boekingen', BK.TAB_A])
   const G = K.gebruikers(boek['Gebruikers'])
   const mij = G.find((u) => u.email === email && !/verwijderd/i.test(u.status))
   if (!mij) {
@@ -102,6 +102,7 @@ function boekhouding(boek, inst, mij, functies) {
     prijzen: BK.leesPrijzen(boek['Prijzen']),
     cats: BK.leesCategorieen(boek[inst.catTab]),
     boekingen: BK.leesBoekingen(boek['Boekingen'], inst),
+    aanw: BK.leesAanwezigheid(boek[BK.TAB_A]),
     werkjaar: inst.werkjaar,
     // Boeken mag de quaestor en zijn helpers, zoals in de huidige app. Een afgesloten werkjaar is enkel lezen.
     rol: quaestor ? 'Quaestor' : helper ? 'Helper' : '',

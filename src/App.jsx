@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation, useParams } from 'react-router-dom'
+import { Routes, Route, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { useEffect } from 'react'
 import Layout from './components/Layout.jsx'
 import Start from './pages/Start.jsx'
@@ -16,6 +16,13 @@ import RijPagina from './pages/RijPagina.jsx'
 import Meer from './pages/Meer.jsx'
 import Instellingen from './pages/Instellingen.jsx'
 import { SchuldVanLid } from './pages/Quaestor.jsx'
+import { AanwezigheidsLijst } from './pages/Aanwezigheid.jsx'
+
+function Deurlijst() {
+  const { id } = useParams()
+  const [qs] = useSearchParams()
+  return <AanwezigheidsLijst id={id} al={!!qs.get('al')} />
+}
 
 function Schuld() {
   const { naam } = useParams()
@@ -43,6 +50,7 @@ export default function App() {
         <Route path="/functie/:k" element={<FunctiePagina />} />
         <Route path="/functie/:k/:deel" element={<LijstPagina />} />
         <Route path="/functie/quaestor/sd/:naam" element={<Schuld />} />
+        <Route path="/functie/quaestor/att/:id" element={<Deurlijst />} />
         <Route path="/functie/:k/:deel/:id" element={<RijPagina />} />
         <Route path="/ledenlijst" element={<LijstPagina vast={{ k: 'abactis', deel: 'll', naam: 'Ledenlijst' }} />} />
         <Route path="/ledenlijst/:id" element={<RijPagina vast={{ k: 'abactis', deel: 'll' }} />} />

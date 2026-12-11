@@ -19,7 +19,7 @@ export const DEEL_ICOON = {
   sp: 'heart', po: 'image', wo: 'briefcase',
   spa: 'trophy', si: 'clipboard-check', su: 'medal',
   rg: 'book-open', sf: 'gavel', sn: 'user-check',
-  bk: 'banknote', bd: 'calendar-days', sd: 'receipt',
+  bk: 'banknote', att: 'list-checks', bd: 'calendar-days', sd: 'receipt',
 }
 
 // Voorbeeldfuncties met verzonnen namen, voor wie nog niet aangemeld is.
@@ -49,7 +49,7 @@ export const openTakenVan = (store, k) => store.taken.filter((t) => t.functie ==
 
 // De onderdelen van een functie, in groepjes: [[groepnaam of '', [deel, ...]], ...]
 const QUAESTOR_GROEPEN = [
-  ['Tijdens een activiteit', ['bk']],
+  ['Tijdens een activiteit', ['bk', 'att']],
   ['Leden en geld', ['sd', 'bd']],
 ]
 export function groepen(k) {
@@ -66,6 +66,7 @@ export function stand(store, k, d) {
     if (k === 'quaestor' && store.boekhouding) {
       const B = store.boekhouding.boekingen
       if (d === 'bk') return ['Betaling of schuld', 0]
+      if (d === 'att') return ['Lijst bijhouden', 0]
       if (d === 'bd') {
         const n = B.filter((t) => t.datum === vandaag() && !t.weg && !t.storno && t.methode !== 'schuld').reduce((a, t) => a + t.v, 0)
         return [`Vandaag ${EUR.format(n)}`, 0]

@@ -1,4 +1,4 @@
-import { vraagDrive, zetOnderaan, leesMetadata } from './api.js'
+import { vraagDrive, zetOnderaan, leesMetadata, tabbladen, maakTab } from './api.js'
 import { datum } from './kaart.js'
 
 // De boekhouding van de quaestor, in hetzelfde formaat als de huidige app.
@@ -190,3 +190,70 @@ export async function nieuwLid(kopie, lid) {
 
 export const nieuwLidId = nieuwId
 export { KOP_LEDEN }
+
+// ---------- aanwezigheidslijsten (deurlijst) ----------
+// Zelfde tabblad en kolommen als de huidige app: één regel per lijst (Lid leeg, met de notitie)
+// en één regel per persoon. Bij elke lijst en elke persoon telt de regel met het laatste tijdstip.
+// De app voegt bij elke wijziging een regel toe; ze wist of overschrijft nooit iets.
+export const TAB_A = 'Aanwezigheid'
+export const KOP_A = ['Activiteit-ID', 'Datum', 'Hoofdcategorie', 'Subcategorie', 'Lid', 'Tijdstip', 'Door', 'Notitie', 'Verwijderd', 'Testmodus']
+
+export function leesAanwezigheid(w) {
+  const M = new Map()
+  const tijd = (v, d) => Date.parse(tekst(v)) || Date.parse((d || '1970-01-01') + 'T12:00:00') || 0
+  ;(w || []).slice(1).forEach((r) => {
+    const id = tekst(r[0])
+    if (!id || waar(r[9])) return
+    const d = datum(r[1]) || ''
+    const ts = tijd(r[5], d)
+    let a = M.get(id)
+    if (!a) { a = { id, datum: d, h: tekst(r[2]), s: tekst(r[3]), door: '', notitie: '', weg: false, ts: 0, p: [] }; M.set(id, a) }
+    const n = tekst(r[4])
+    if (!n) {
+      if (ts >= a.ts) Object.assign(a, { datum: d || a.datum, h: tekst(r[2]), s: tekst(r[3]), door: tekst(r[6]), notitie: String(r[7] ?? '').replace(/^'/, ''), weg: waar(r[8]), ts })
+      return
+    }
+    const p = a.p.find((x) => sleutel(x.n) === sleutel(n))
+    if (!p) a.p.push({ n, ts, door: tekst(r[6]), weg: waar(r[8]) })
+    else if (ts >= p.ts) Object.assign(p, { n, ts, door: tekst(r[6]), weg: waar(r[8]) })
+  })
+  return [...M.values()]
+}
+
+const dagErbij = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10)
+
+// Wie staat op de lijst en heeft die al betaald? Zoals de huidige app: met subcategorie telt een boeking
+// tot 14 dagen voor of na de activiteit (vooraf of later overgeschreven), zonder enkel dezelfde dag en de dag erna.
+export function aanwezigen(a, B) {
+  const lo = a.s ? dagErbij(a.datum, -14) : a.datum, hi = dagErbij(a.datum, a.s ? 14 : 1)
+  const T = B.filter((t) => !t.weg && !t.storno && !t.uitgave && !t.ref && t.v > 0 && t.h === a.h && (!a.s || t.s === a.s) && t.datum >= lo && t.datum <= hi)
+  const M = new Map()
+  a.p.filter((p) => !p.weg).forEach((p) => M.set(sleutel(p.n), { n: p.n, lijst: true, tx: [] }))
+  T.forEach((t) => { const k = sleutel(t.naam); const o = M.get(k) || { n: t.naam, lijst: false, tx: [] }; o.tx.push(t); M.set(k, o) })
+  const P = [...M.values()].map((o) => {
+    const betaald = o.tx.filter((t) => t.methode !== 'schuld'), schuld = o.tx.filter((t) => t.methode === 'schuld')
+    return { ...o, v: rond(o.tx.reduce((s, t) => s + t.v, 0)), st: betaald.length ? 'ok' : schuld.length ? 'schuld' : 'open', m: [...new Set(betaald.map((t) => METHODE_LABEL[t.methode]))].join(', ') }
+  })
+  const ord = { open: 0, schuld: 1, ok: 2 }
+  return P.sort((x, y) => ord[x.st] - ord[y.st] || x.n.localeCompare(y.n, 'nl'))
+}
+export const lijstNaam = (a) => a.s || a.h || 'Activiteit'
+
+const iso = (ts) => "'" + new Date(ts || Date.now()).toISOString()
+export const lijstRij = (a) => ["'" + a.id, a.datum, cel(a.h || ''), cel(a.s || ''), '', iso(a.ts), cel(a.door || ''), cel(a.notitie || ''), a.weg ? 'Ja' : '', '']
+export const persoonRij = (a, p) => ["'" + a.id, a.datum, cel(a.h || ''), cel(a.s || ''), cel(p.n), iso(p.ts), cel(p.door || ''), '', p.weg ? 'Ja' : '', '']
+export const nieuwLijstId = nieuwId
+
+// Zorgt dat een tabblad bestaat in de testkopie (met de kolomnamen van de huidige app).
+const tabOk = new Set()
+async function zorgTab(id, tab, kop) {
+  if (tabOk.has(id + '|' + tab)) return
+  if (!(await tabbladen(id)).includes(tab)) await maakTab(id, tab, kop)
+  tabOk.add(id + '|' + tab)
+}
+
+export async function schrijfAanwezigheid(kopie, rijen) {
+  const id = await controleer(kopie)
+  await zorgTab(id, TAB_A, KOP_A)
+  await zetOnderaan(id, TAB_A, rijen, 'USER_ENTERED')
+}

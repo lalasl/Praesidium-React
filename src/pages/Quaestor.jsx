@@ -1,54 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ListItem } from '@astryxdesign/core/List'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { Selector } from '@astryxdesign/core/Selector'
 import { DateInput } from '@astryxdesign/core/DateInput'
-import { ToggleButton } from '@astryxdesign/core/ToggleButton'
 import { useStore } from '../data/store.jsx'
 import * as BK from '../google/boekhouding.js'
 import { Terug, Titel, Lijst, KopTussen, Knop, Kaart, Label } from '../components/ui.jsx'
 import { Icoon } from '../components/Icoon.jsx'
 import { kort, relatief } from '../data/datum.js'
+import { euro, leesBedrag, mooi, useNet, Melding, Keuzeknoppen, Cijfers, Cijfer } from '../components/kas.jsx'
+import { Lijsten, LijstenVandaag } from './Aanwezigheid.jsx'
 
 // De boekhouding van de quaestor: boeken, boekingen per dag en schulden. Zelfde werking als de huidige app.
-export const QUAESTOR = { bk: 1, bd: 1, sd: 1 }
+export const QUAESTOR = { bk: 1, att: 1, bd: 1, sd: 1 }
 
-const EUR = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR' })
-export const euro = (v) => EUR.format(v || 0)
+export { euro }
 const BETAAL = ['cash', 'payconiq', 'overschrijving']
-const leesBedrag = (x) => { const n = BK.bedrag(String(x || '').trim()); return n == null ? null : BK.rond(n) }
-const mooi = (v) => (v == null ? '' : String(v.toFixed(2)).replace('.', ','))
 
 export const magBoeken = (store) => store.modus !== 'echt' || (!!store.boekhouding?.rol && !store.boekhouding?.afgesloten)
-
-// "Ongedaan maken"-melding die na 6 seconden verdwijnt.
-function useNet() {
-  const [net, setNet] = useState(null)
-  useEffect(() => { if (!net) return; const t = setTimeout(() => setNet(null), 6000); return () => clearTimeout(t) }, [net])
-  return [net, setNet]
-}
-
-function Melding({ net, terug }) {
-  if (!net) return null
-  return (
-    <p role="status" className="m-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-goed-zacht p-3 text-basis text-goed">
-      <span>{net.tekst}</span>
-      {net.terug && <Knop soort="link" onClick={() => { net.terug(); terug(null) }}>Ongedaan maken</Knop>}
-    </p>
-  )
-}
-
-// Eén keuze uit enkele knoppen die naast elkaar passen (ook op een gsm).
-function Betaalwijze({ value, zet, keuzes }) {
-  return (
-    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-      <legend className="mb-2 p-0 text-basis font-semibold text-ink">Betaalwijze</legend>
-      <div className="flex flex-wrap gap-2">
-        {keuzes.map((k) => <ToggleButton key={k} label={BK.METHODE_LABEL[k]} isPressed={value === k} onPressedChange={() => zet(k)} />)}
-      </div>
-    </fieldset>
-  )
-}
+const Betaalwijze = Keuzeknoppen
 
 function catTekst(t) { return [t.h, t.s].filter(Boolean).join(', ') }
 
@@ -70,12 +41,16 @@ function Boeken() {
   const store = useStore()
   const b = store.boekhouding
   const mag = magBoeken(store)
-  const [lid, setLid] = useState('')
-  const [nieuw, setNieuw] = useState(false)
-  const [naam, setNaam] = useState('')
+  const nav = useNavigate()
+  // Vanuit een aanwezigheidslijst of "nog niet geboekt": lid en categorie staan al klaar.
+  const [qs] = useSearchParams()
+  const terug = qs.get('terug') || ''
+  const [lid, setLid] = useState(b.leden.some((x) => x.id === qs.get('lid')) ? qs.get('lid') : '')
+  const [nieuw, setNieuw] = useState(!!qs.get('naam'))
+  const [naam, setNaam] = useState(qs.get('naam') || '')
   const [status, setStatus] = useState(b.statussen[0] || '')
-  const [h, setH] = useState(b.cats.h[0] || '')
-  const [s, setS] = useState('')
+  const [h, setH] = useState(b.cats.h.includes(qs.get('h')) ? qs.get('h') : b.cats.h[0] || '')
+  const [s, setS] = useState(qs.get('s') || '')
   const [methode, setMethode] = useState('cash')
   const [bedrag, setBedrag] = useState('')
   const [hand, setHand] = useState(false)
@@ -109,6 +84,7 @@ function Boeken() {
     if (al && !dubbel) { setDubbel(true); return }
     const t = store.boek({ naam: n, nieuwLid: nieuw ? { status } : null, h, s, methode, v, oms: oms.trim() })
     reset()
+    if (terug) return nav(`/functie/quaestor/att/${terug}`)
     setNet({ tekst: `Geboekt: ${n}, ${euro(v)}, ${BK.METHODE_LABEL[methode]}`, terug: () => store.annuleer([t.id]) })
   }
 
@@ -116,6 +92,7 @@ function Boeken() {
 
   return (<>
     <Melding net={net} terug={setNet} />
+    {terug ? <div className="self-start"><Knop soort="link" icoon="chevron-left" href={`#/functie/quaestor/att/${terug}`}>Terug naar de aanwezigheidslijst</Knop></div> : <LijstenVandaag />}
     <Kaart className="flex flex-col gap-4 p-4">
       {!nieuw ? (
         <div className="flex flex-col gap-1.5">
@@ -160,10 +137,23 @@ function PerDag() {
   const mag = magBoeken(store)
   const [dag, setDag] = useState(BK.vandaag())
   const [net, setNet] = useNet()
-  const L = b.boekingen.filter((t) => t.datum === dag).sort((x, y) => x.ts - y.ts)
-  const geldig = L.filter((t) => !t.weg && !t.storno)
-  const per = Object.keys(BK.METHODES).map((k) => [k, BK.rond(geldig.filter((t) => t.methode === k).reduce((a, t) => a + t.v, 0))]).filter(([, v]) => v)
+  const L = b.boekingen.filter((t) => t.datum === dag).sort((x, y) => y.ts - x.ts)
+  // Zoals de huidige app: alles van die dag per betaalwijze (een annulering trekt het weer af), uitgaven apart.
+  const som = (m, uit) => BK.rond(L.filter((t) => t.methode === m && !!t.uitgave === uit).reduce((a, t) => a + t.v, 0))
+  const tot = BK.rond(som('cash', false) + som('payconiq', false) + som('overschrijving', false))
+  const xk = som('cash', true), xa = BK.rond(som('payconiq', true) + som('overschrijving', true))
   const dagen = [...new Set(b.boekingen.map((t) => t.datum))].sort().reverse().slice(0, 30)
+  // Per medewerker: wat elke medewerker ontving (later te betalen en geannuleerde boekingen tellen niet mee).
+  const pp = {}
+  L.forEach((t) => {
+    if (t.uitgave) return
+    const k = t.wie || t.rol || 'Helper', o = (pp[k] = pp[k] || { n: 0, v: 0 })
+    if (!t.storno && !t.weg) o.n++
+    if (t.methode !== 'schuld' && t.methode !== 'verrekening') o.v = BK.rond(o.v + t.v)
+  })
+  const mw = Object.keys(pp).sort((x, y) => x.localeCompare(y, 'nl'))
+  const gedaan = new Set(L.filter((t) => !t.weg && !t.storno && t.v > 0).map((t) => BK.sleutel(t.naam)))
+  const todo = b.leden.filter((m) => !gedaan.has(BK.sleutel(m.naam)))
 
   const annuleer = (t) => {
     const ids = store.annuleer([t.id])
@@ -177,14 +167,42 @@ function PerDag() {
 
   return (<>
     <Melding net={net} terug={setNet} />
-    <DateInput label="Dag" width="100%" value={dag} onChange={(x) => setDag(x || BK.vandaag())} />
+    <DateInput label="Datum" width="100%" value={dag} onChange={(x) => setDag(x || BK.vandaag())} />
     {dagen.length > 0 && (
       <div className="flex flex-wrap gap-2">{dagen.slice(0, 6).map((d) => <Knop key={d} soort={d === dag ? 'hoofd' : 'rand'} onClick={() => setDag(d)}>{kort(d)}</Knop>)}</div>
     )}
-    <KopTussen rechts={<span className="tabular-nums text-klein text-muted">{euro(geldig.reduce((a, t) => a + t.v, 0))}</span>}>{`${kort(dag)}, ${relatief(dag)}`}</KopTussen>
-    {per.length > 0 && <p className="m-0 text-klein text-tekst2">{per.map(([k, v]) => `${BK.METHODE_LABEL[k]} ${euro(v)}`).join(', ')}</p>}
+    <KopTussen>{`${kort(dag)}, ${relatief(dag)}`}</KopTussen>
+    <Cijfers>
+      <Cijfer label="Cash" waarde={euro(som('cash', false))} />
+      <Cijfer label="Payconiq" waarde={euro(som('payconiq', false))} />
+      <Cijfer label="Overschrijving" waarde={euro(som('overschrijving', false))} />
+      <Cijfer label="Later te betalen" waarde={euro(som('schuld', false))} />
+      <Cijfer groot label="Totaal ontvangen" waarde={euro(tot)} sub={mag ? `Tel de kassa na en vergelijk met het bedrag bij Cash${xk ? ' min de uitgaven uit de kas' : ''}.` : 'Alleen lezen.'} />
+      {(xk || xa) ? <>
+        <Cijfer label="Uitgaven uit de kas" waarde={euro(xk)} />
+        <Cijfer label="Uitgaven via rekening of Payconiq" waarde={euro(xa)} />
+        {xk ? <Cijfer groot label="In de kassa (cash min uitgaven)" waarde={euro(BK.rond(som('cash', false) + xk))} /> : null}
+      </> : null}
+    </Cijfers>
+
+    {mw.length > 0 && (<>
+      <KopTussen>Per medewerker</KopTussen>
+      <Lijst>{mw.map((k) => <ListItem key={k} label={k} description={pp[k].n === 1 ? '1 boeking' : `${pp[k].n} boekingen`} endContent={<span className="tabular-nums text-basis">{euro(pp[k].v)}</span>} />)}</Lijst>
+      <p className="m-0 text-klein text-muted">Wat elke medewerker ontving. Later te betalen en geannuleerde boekingen tellen niet mee.</p>
+    </>)}
+
+    <KopTussen>Alle boekingen van deze dag</KopTussen>
     {L.length ? <Lijst>{L.map((t) => <BoekingRij key={t.id} t={t} eind={knop(t)} />)}</Lijst>
       : <p className="m-0 text-basis text-muted">Geen boekingen op deze dag.</p>}
+
+    <KopTussen>{`Nog niet geboekt op deze dag (${todo.length})`}</KopTussen>
+    {todo.length ? (<>
+      <Lijst>{todo.slice(0, 40).map((m) => (
+        <ListItem key={m.id} label={m.naam} description={m.status}
+          endContent={mag ? <Knop soort="rand" href={`#/functie/quaestor/bk?lid=${encodeURIComponent(m.id)}`}>Boeken</Knop> : undefined} />
+      ))}</Lijst>
+      {todo.length > 40 && <p className="m-0 text-klein text-muted">… en {todo.length - 40} anderen</p>}
+    </>) : <p className="m-0 text-basis text-muted">Iedereen uit de ledenlijst is geboekt.</p>}
   </>)
 }
 
@@ -273,6 +291,7 @@ export default function Quaestor({ deel, naam, terug }) {
         <Titel>{naam}</Titel>
       </div>
       {deel === 'bk' && <Boeken />}
+      {deel === 'att' && <Lijsten />}
       {deel === 'bd' && <PerDag />}
       {deel === 'sd' && <Schulden />}
     </div>

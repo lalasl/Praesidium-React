@@ -5,6 +5,7 @@ import { voorbereiden, verkenKopie, duidMappenAan, bouwKopie, laadKopie } from '
 import * as S from '../google/schrijven.js'
 import { LIJSTEN } from './modules.js'
 import * as BK from '../google/boekhouding.js'
+import { boekActies } from './boekacties.js'
 
 // Alles wat deze app in de browser bewaart, krijgt het voorvoegsel "pr2:".
 // Zo botst het nooit met de huidige app, die op hetzelfde adres draait.
@@ -400,8 +401,11 @@ export function StoreProvider({ children }) {
     bewaar(() => S.zetOpmerkingWeg(kopie, oid, weg), () => zet(!weg), weg ? 'Weghalen' : 'Terugzetten')
   }
 
+  const extra = boekActies({ data, setData, bewaar, laatste })
+
   const value = {
     ...data,
+    ...extra,
     // Verwijderde taken verdwijnen uit alle lijsten; de taakpagina ziet ze nog (voor "Ongedaan maken").
     taken: data.taken.filter((t) => !t.weg),
     alleTaken: data.taken,
@@ -438,7 +442,7 @@ export function StoreProvider({ children }) {
     zetKlaar,
     voegOpmerkingToe,
     zetOpmerkingWeg,
-    herbegin: () => setData({ modus: 'demo', ...demo, functies: null }),
+    herbegin: () => setData({ ...laadDemo(), taken: demo.taken }),
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
