@@ -55,10 +55,10 @@ await p.evaluate((kies)=>{window.google=window.google||{};window.google.picker={
  DocsView:class{setIncludeFolders(){return this}setSelectFolderEnabled(){return this}setMimeTypes(){return this}setParent(x){window.__start=x;return this}setOwnedByMe(){return this}},
  PickerBuilder:class{setAppId(){return this}setDeveloperKey(){return this}setOAuthToken(){return this}setLocale(){return this}setTitle(t){window.__titel=t;return this}enableFeature(){return this}addView(){return this}setCallback(c){this.c=c;return this}build(){const c=this.c;return {setVisible:async()=>{await fetch('https://www.googleapis.com/__pick?ids='+kies.join(','));c({a:'p',d:kies.map(i=>({id:i,n:'x'}))})}}}}}},KIES)
 await p.getByRole('button',{name:'Testkopie maken'}).click()
-if(process.env.KIES){await p.getByRole('heading',{name:'Nog één stap voor je testkopie'}).waitFor();console.log('STAP:',(await p.locator('section').first().innerText()).split('\n').slice(1,5).join(' | '));await p.screenshot({path:'stap.png'});await p.getByRole('button',{name:'Mappen aanduiden'}).click();console.log('picker titel:',await p.evaluate(()=>window.__titel),'start bij jaar-ouder (Clubmap):',await p.evaluate(()=>window.__start)==="ECHTCLUB________________")}
+if(process.env.KIES){await p.getByRole('heading',{name:'Nog één stap voor je testkopie'}).waitFor();console.log('STAP:',(await p.locator('section').first().innerText()).split('\n').slice(1,5).join(' | '));await p.screenshot({path:'/tmp/stap.png'});await p.getByRole('button',{name:'Mappen aanduiden'}).click();console.log('picker titel:',await p.evaluate(()=>window.__titel),'start bij jaar-ouder (Clubmap):',await p.evaluate(()=>window.__start)==="ECHTCLUB________________")}
 await p.getByText('Zo staat je testkopie in Drive').waitFor({timeout:15000})
 const txt=await p.locator('ul').first().innerText(); console.log(txt)
-await p.screenshot({path:'boom.png',fullPage:true})
+await p.screenshot({path:'/tmp/boom.png',fullPage:true})
 const echteIds=new Set(Object.values(id))
 const fout=schrijf.filter(s=>[...echteIds].some(e=>s.split(' ')[1].includes(e)||s.includes('"parents":["'+e)))
 console.log('Schrijfacties:',schrijf.length,' naar echte bestanden:',fout.length, fout)

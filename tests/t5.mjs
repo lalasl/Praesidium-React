@@ -54,7 +54,7 @@ await p.goto('http://localhost:4173/Praesidium-React/#/kalender/A1'); await p.wa
 console.log('A1 voorstel:', await p.getByText(/had 2 taken/).innerText())
 await p.getByRole('button',{name:'Overnemen'}).click(); await p.waitForTimeout(1500)
 const nieuw=T().filter(r=>String(r[1]).replace(/^'/,'')==='A1'); console.log('overgenomen:', JSON.stringify(nieuw.map(r=>[r[3],r[4],r[5],r[6],r[15]])))
-await p.screenshot({path:'act.png',fullPage:true})
+await p.screenshot({path:'/tmp/act.png',fullPage:true})
 await p.getByRole('button',{name:'Ongedaan maken'}).click(); await p.waitForTimeout(1200)
 console.log('na ongedaan:', JSON.stringify(T().filter(r=>String(r[1]).replace(/^'/,'')==='A1').map(r=>r[11])), '| voorstel terug:', await p.getByRole('button',{name:'Overnemen'}).count())
 await p.goto('http://localhost:4173/Praesidium-React/#/kalender/A0'); await p.waitForTimeout(400)

@@ -50,7 +50,7 @@ await p.getByPlaceholder('Schrijf een opmerking').fill('=Vaten bij Brouwerij De 
 console.log('opm', JSON.stringify(sheets[PG].Taakopmerkingen))
 await p.getByRole('button',{name:'Weghalen'}).click(); await p.waitForTimeout(800)
 console.log('weg', sheets[PG].Taakopmerkingen[1][6])
-await p.screenshot({path:'taak.png',fullPage:true})
+await p.screenshot({path:'/tmp/taak.png',fullPage:true})
 await p.getByRole('button',{name:'Ongedaan maken'}).click(); await p.waitForTimeout(800)
 console.log('terug', JSON.stringify(sheets[PG].Taakopmerkingen[1][6]))
 // 5. herladen: opmerking zichtbaar met juiste uur?
