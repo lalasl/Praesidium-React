@@ -9,7 +9,7 @@ import { mijnFuncties, mijnTaken, functieNaam, openTakenVan, FUNCTIE_ICOON, kopL
 function Melding() {
   const { echt, status, aanmelden, kopieNodig, bewaren, mappenNodig } = useStore()
   const nieuw = useNieuweVersie()
-  const basis = 'flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-5 py-2 text-center text-klein'
+  const basis = 'print:hidden flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-5 py-2 text-center text-klein'
   if (nieuw && !bewaren) return (
     <div className={`${basis} bg-melding-zacht text-melding`} role="status">
       <span>Er staat een nieuwere versie van de app online ({versieNaam(nieuw)}).</span>
@@ -49,7 +49,7 @@ function Kop() {
   const store = useStore()
   const { club } = store
   return (
-    <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-vlak px-5 py-3">
+    <header className="sticky top-0 z-10 flex print:hidden items-center gap-3 border-b border-line bg-vlak px-5 py-3">
       <Link to="/" aria-label="Naar het startscherm" className="flex size-9 shrink-0 items-center justify-center rounded-veld bg-club text-sm font-bold text-op-club no-underline">{club.kort}</Link>
       <div className="min-w-0 flex-1">
         <Link to="/" className="block truncate text-base font-semibold text-ink no-underline">{club.naam}</Link>
@@ -79,7 +79,7 @@ function OnderMenu() {
     { naar: '/meer', label: 'Meer', icoon: 'menu' },
   ]
   return (
-    <nav aria-label="Menubalk" className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-line bg-vlak px-2 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] lg:hidden">
+    <nav aria-label="Menubalk" className="fixed inset-x-0 bottom-0 z-10 flex justify-around print:hidden border-t border-line bg-vlak px-2 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] lg:hidden">
       {L.map(({ naar, label, icoon: I, aantal }) => (
         <NavLink key={naar} to={naar} end={naar === '/'}
           className={({ isActive }) => `relative flex min-w-15 flex-col items-center gap-0.5 py-1 text-mini font-semibold no-underline ${isActive ? 'text-club' : 'text-muted'}`}>
@@ -96,7 +96,7 @@ function OnderMenu() {
 
 function ZijMenu() {
   return (
-    <aside className="sticky top-16 hidden max-h-[calc(100dvh-4rem)] min-h-[calc(100dvh-4rem)] w-68 shrink-0 overflow-y-auto border-r border-line bg-vlak px-3 py-3 lg:block">
+    <aside className="sticky top-16 hidden max-h-[calc(100dvh-4rem)] min-h-[calc(100dvh-4rem)] w-68 shrink-0 overflow-y-auto border-r border-line bg-vlak px-3 py-3 lg:block print:hidden">
       <HoofdMenu />
     </aside>
   )

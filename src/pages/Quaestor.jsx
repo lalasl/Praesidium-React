@@ -1,6 +1,7 @@
 import Bonnetjes from './Bonnetjes.jsx'
 import Kassa from './Kassa.jsx'
 import KasBank from './KasBank.jsx'
+import Verslag from './Verslag.jsx'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ListItem } from '@astryxdesign/core/List'
@@ -18,7 +19,7 @@ import { Schulden } from './Leden.jsx'
 import { Potten } from './Pot.jsx'
 
 // De boekhouding van de quaestor: boeken, boekingen per dag en schulden. Zelfde werking als de huidige app.
-export const QUAESTOR = { bk: 1, att: 1, pot: 1, bd: 1, sd: 1, bon: 1, kas: 1, kb: 1 }
+export const QUAESTOR = { bk: 1, att: 1, pot: 1, bd: 1, sd: 1, bon: 1, kas: 1, kb: 1, rap: 1 }
 
 export { euro }
 const BETAAL = ['cash', 'payconiq', 'overschrijving']
@@ -231,6 +232,7 @@ export default function Quaestor({ deel, naam, terug }) {
       {deel === 'bon' && <Bonnetjes />}
       {deel === 'kas' && <Kassa />}
       {deel === 'kb' && <KasBank />}
+      {deel === 'rap' && <Verslag />}
     </div>
   )
 }

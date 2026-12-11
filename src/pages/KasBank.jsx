@@ -43,7 +43,7 @@ export default function KasBank() {
       <Melding net={net} terug={setNet} />
       <Kaart className="flex flex-col gap-2 p-4">
         <p className="m-0 text-basis text-tekst2">Dit zijn betalingen die in de app geboekt zijn, waarbij echt geld binnenkwam of buitenging, maar die nog niet in je kasboek of bankboek staan.</p>
-        <ol className="m-0 flex flex-col gap-1 pl-5 text-klein text-tekst2">
+        <ol className="m-0 flex list-decimal flex-col gap-1 pl-5 text-klein text-tekst2">
           <li>Kijk elke betaling na: staat ze op de rekening, of zat het geld in de kassa?</li>
           <li>Vink aan wat klopt en tik op Overnemen. De app zet ze als gewone regels onder je laatste regel in je Kasboek (cash) of Bankboek (Payconiq en overschrijving). Daarna kan je gewoon zelf verder typen eronder: de app overschrijft nooit iets.</li>
         </ol>
@@ -52,7 +52,7 @@ export default function KasBank() {
       {!L ? <p className="m-0 text-basis text-muted">{fout ? `Je kas- en bankboek konden niet gelezen worden (${fout}).` : 'Je kas- en bankboek worden gelezen…'}</p>
         : !L.klaar ? <p className="m-0 text-basis text-muted">Geen kas- of bankboek gevonden. De app herkent een tabblad met Kas of Bank in de naam en de kolommen Datum, IN en UIT (of Bedrag).</p>
         : (<>
-          <KopTussen rechts={L.todo.length > 0 && <Knop soort="link" onClick={() => setKies(new Set(L.todo.map((t) => t.id)))}>Alles aanvinken</Knop>}>
+          <KopTussen>
             {L.todo.length ? `${L.todo.length} betaling${L.todo.length === 1 ? '' : 'en'} nog niet in je boeken` : 'Alles staat in je kas- en bankboek'}
           </KopTussen>
           {L.todo.length > 0 && (
@@ -69,7 +69,7 @@ export default function KasBank() {
                   <span className={`tabular-nums text-basis font-semibold ${t.v < 0 ? 'text-fout' : ''}`}>{t.v < 0 ? '−' : ''}{euro(Math.abs(t.v))}</span>
                 </div>
               ))}
-              <div className="py-3"><Knop onClick={overnemen}>Overnemen{kies.size ? ` (${kies.size})` : ''}</Knop></div>
+              <div className="flex flex-wrap gap-2 py-3"><Knop onClick={overnemen}>Overnemen{kies.size ? ` (${kies.size})` : ''}</Knop><Knop soort="rand" onClick={() => setKies(new Set(L.todo.map((t) => t.id)))}>Alles aanvinken</Knop></div>
             </Kaart>
           )}
           {L.gevonden > 0 && <p className="m-0 text-klein text-muted">{L.gevonden} betaling{L.gevonden === 1 ? '' : 'en'} uit de app {L.gevonden === 1 ? 'staat' : 'staan'} al in je boeken (zelfde bedrag, datum en naam).</p>}
