@@ -172,5 +172,24 @@ export function boekActies({ data, setData, bewaar, laatste, boek, wacht }) {
   }
   const naarBoekTerug = (k, ids) => { if (wacht.current[k]) { clearTimeout(wacht.current[k].t); delete wacht.current[k] } zetInb(ids, false) }
 
-  return { naarBoek, naarBoekTerug, bewaarTelling, bonIndienen, bonInboeken, bonAfwijzen, bonStatus, nieuweLijst, pasLijstAan, zetOpLijst, pasLidAan, herinner, zetGecontroleerd, nieuwePot, pasPotAan, zetPotDeel, potBoek }
+  // ---------- boeking aanpassen (met een regel per veld in Wijzigingen) ----------
+  const zetW = (fn) => setData((d) => ({ ...d, boekhouding: { ...d.boekhouding, wijzigingen: fn(d.boekhouding.wijzigingen || []) } }))
+  const lbl = (k, v) => (k === 'v' ? new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR' }).format(Math.abs(v)) : k === 'methode' ? BK.METHODE_LABEL[v] || v : k === 'datum' ? String(v || '').split('-').reverse().join('/') : v)
+  const pasBoekingAan = (id, n) => {
+    const t = laatste.current.boekhouding.boekingen.find((x) => x.id === id)
+    if (!t) return null
+    const ch = Object.keys(BK.TXF).filter((k) => k in n && String(n[k] ?? '') !== String(t[k] ?? ''))
+    if (!ch.length) return null
+    const nieuw = { ...t, ...n }
+    const wat = `Boeking ${t.naam || ''}, ${t.s || t.h || ''}`.trim()
+    const door = ik + (laatste.current.boekhouding.rol === 'Quaestor' ? ' (quaestor)' : '')
+    const W = ch.map((k) => ({ ts: Date.now(), door, soort: 'tx', wat, veld: BK.TXF[k], oud: lbl(k, t[k]), nieuw: lbl(k, nieuw[k]), ref: t.id }))
+    const zetT = (x) => setData((d) => ({ ...d, boekhouding: { ...d.boekhouding, boekingen: BK.koppel(d.boekhouding.boekingen.map((y) => (y.id === id ? x : y))) } }))
+    zetT(nieuw)
+    zetW((L) => [...W.map((x) => ({ ...x, tijd: new Date(x.ts).toLocaleString('nl-BE') })), ...L])
+    if (echt) bewaar(async () => { await BK.pasBoekingAan(kopie, nieuw); await BK.schrijfWijzigingen(kopie, W) }, () => { zetT(t); zetW((L) => L.slice(W.length)) }, 'De aanpassing')
+    return { oud: Object.fromEntries(ch.map((k) => [k, t[k]])), velden: ch }
+  }
+
+  return { pasBoekingAan, naarBoek, naarBoekTerug, bewaarTelling, bonIndienen, bonInboeken, bonAfwijzen, bonStatus, nieuweLijst, pasLijstAan, zetOpLijst, pasLidAan, herinner, zetGecontroleerd, nieuwePot, pasPotAan, zetPotDeel, potBoek }
 }

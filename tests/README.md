@@ -24,3 +24,4 @@ Alle tests gebruiken verzonnen namen en een nagebootste Google (niets gaat naar 
 | t12.mjs | quaestor: kassa tellen en vergelijken met het kasboek |
 | t13.mjs | quaestor: naar kas- en bankboek (herkennen, overnemen, ongedaan maken) |
 | t14.mjs | quaestor: verslag (uit de app en uit kas- en bankboek, CSV) |
+| t15.mjs | quaestor: boeking aanpassen en wijzigingen |

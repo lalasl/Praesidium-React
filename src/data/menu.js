@@ -19,7 +19,7 @@ export const DEEL_ICOON = {
   sp: 'heart', po: 'image', wo: 'briefcase',
   spa: 'trophy', si: 'clipboard-check', su: 'medal',
   rg: 'book-open', sf: 'gavel', sn: 'user-check',
-  bk: 'banknote', att: 'list-checks', pot: 'hand-coins', bd: 'calendar-days', sd: 'receipt', bon: 'file-text', kas: 'calculator', kb: 'book-open', rap: 'file-text',
+  bk: 'banknote', att: 'list-checks', pot: 'hand-coins', bd: 'calendar-days', sd: 'receipt', bon: 'file-text', kas: 'calculator', kb: 'book-open', rap: 'file-text', wijz: 'clock',
 }
 
 // Voorbeeldfuncties met verzonnen namen, voor wie nog niet aangemeld is.
@@ -51,7 +51,7 @@ export const openTakenVan = (store, k) => store.taken.filter((t) => t.functie ==
 const QUAESTOR_GROEPEN = [
   ['Tijdens een activiteit', ['bk', 'att', 'pot', 'kas']],
   ['Leden en geld', ['sd', 'bd', 'bon']],
-  ['Boekhouding', ['kb', 'rap']],
+  ['Boekhouding', ['kb', 'rap', 'wijz']],
 ]
 export function groepen(k) {
   const naam = Object.fromEntries((FUNCTIE_DELEN[k] || []).map(([d, n]) => [d, n]))
@@ -70,6 +70,7 @@ export function stand(store, k, d) {
       if (d === 'kas') return ['Na de activiteit', 0]
       if (d === 'kb') return ['Betalingen overnemen', 0]
       if (d === 'rap') return ['Voor de AV', 0]
+      if (d === 'wijz') { const n = (store.boekhouding.wijzigingen || []).length; return [n === 1 ? '1 aanpassing' : `${n} aanpassingen`, 0] }
       if (d === 'bon') {
         if (store.modus === 'echt' && store.boekhouding.rol !== 'Quaestor') return ['Met een foto', 0]
         const T = BK.bonTeDoen(store.boekhouding.bonnetjes || [], B), n = T.filter((x) => !BK.bonTeBetalen(x)).length

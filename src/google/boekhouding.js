@@ -694,3 +694,29 @@ export async function kbOvernemen(kopie, T) {
   w.forEach((r, i) => { if (i > 0 && ids.has(tekst(r[kk('ID', 0)]))) C.push({ tab: 'Boekingen', cel: kolom(c) + (i + 1), waarde: true }) })
   await schrijfCellen(id, C, 'USER_ENTERED')
 }
+
+// ---------- boeking aanpassen en wijzigingen ----------
+export const TAB_W = 'Wijzigingen'
+export const KOP_W = ['Tijdstip', 'Door', 'Soort', 'Wat', 'Veld', 'Oud', 'Nieuw', 'ID']
+export const SOORT_W = { tx: 'Boekingen', lid: 'Leden', bon: 'Bonnetjes en facturen', acc: 'Accounts', kt: 'Kassa' }
+export const TXF = { datum: 'Datum', naam: 'Lid', oms: 'Omschrijving', h: 'Hoofdcategorie', s: 'Subcategorie', v: 'Bedrag', methode: 'Betaalwijze' }
+export function leesWijzigingen(w) {
+  return (w || []).slice(1).filter((r) => tekst(r[0]) || tekst(r[3])).map((r, i) => ({ i, tijd: tekst(r[0]), door: tekst(r[1]), soort: tekst(r[2]), wat: tekst(r[3]), veld: tekst(r[4]), oud: tekst(r[5]), nieuw: tekst(r[6]), ref: tekst(r[7]) })).reverse()
+}
+// Zelfde rij als de huidige app: tijdstip als tekst (nl-BE), wie, soort, wat, veld, oud, nieuw, ID.
+export const wijzigingRij = (x) => ["'" + new Date(x.ts || Date.now()).toLocaleString('nl-BE'), cel(x.door || ''), SOORT_W[x.soort] || x.soort, cel(x.wat || ''), cel(x.veld || ''), cel(String(x.oud ?? '')), cel(String(x.nieuw ?? '')), "'" + (x.ref || '')]
+export async function schrijfWijzigingen(kopie, L) {
+  const id = await controleer(kopie)
+  await zorgTab(id, TAB_W, KOP_W)
+  await zetOnderaan(id, TAB_W, L.map(wijzigingRij), 'RAW')
+}
+// Past de gegeven velden van een boeking aan in de testkopie (op ID).
+export async function pasBoekingAan(kopie, t) {
+  const id = await controleer(kopie)
+  const w = await leesBlad(id, 'Boekingen')
+  const k = kolommen(w[0])
+  const i = w.findIndex((r, j) => j > 0 && tekst(r[k('ID', 0)]) === t.id)
+  if (i < 0) throw new Error('Deze boeking staat niet meer in de testkopie.')
+  const c = (naam, std, waarde) => ({ tab: 'Boekingen', cel: kolom(k(naam, std)) + (i + 1), waarde })
+  await schrijfCellen(id, [c('Datum', 1, t.datum), c('Lid', 2, cel(t.naam || '')), c('Omschrijving', 3, cel(t.oms || '')), c('Hoofdcategorie', 4, cel(t.h || '')), c('Subcategorie', 5, cel(t.s || '')), c('Betaalwijze', 6, METHODES[t.methode]), c('Bedrag', 7, t.v)], 'USER_ENTERED')
+}

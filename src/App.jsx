@@ -18,6 +18,12 @@ import Instellingen from './pages/Instellingen.jsx'
 import { LidPagina } from './pages/Leden.jsx'
 import { AanwezigheidsLijst } from './pages/Aanwezigheid.jsx'
 import { PotPagina } from './pages/Pot.jsx'
+import BoekingAanpassen from './pages/BoekingAanpassen.jsx'
+
+function BoekingRoute() {
+  const { id } = useParams()
+  return <BoekingAanpassen id={id} />
+}
 
 function Deurlijst() {
   const { id } = useParams()
@@ -56,6 +62,7 @@ export default function App() {
         <Route path="/functie/:k" element={<FunctiePagina />} />
         <Route path="/functie/:k/:deel" element={<LijstPagina />} />
         <Route path="/functie/quaestor/sd/:naam" element={<Schuld />} />
+        <Route path="/functie/quaestor/boeking/:id" element={<BoekingRoute />} />
         <Route path="/functie/quaestor/att/:id" element={<Deurlijst />} />
         <Route path="/functie/quaestor/pot/:id" element={<PotRoute />} />
         <Route path="/functie/:k/:deel/:id" element={<RijPagina />} />

@@ -2,6 +2,7 @@ import Bonnetjes from './Bonnetjes.jsx'
 import Kassa from './Kassa.jsx'
 import KasBank from './KasBank.jsx'
 import Verslag from './Verslag.jsx'
+import Wijzigingen from './Wijzigingen.jsx'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ListItem } from '@astryxdesign/core/List'
@@ -19,7 +20,7 @@ import { Schulden } from './Leden.jsx'
 import { Potten } from './Pot.jsx'
 
 // De boekhouding van de quaestor: boeken, boekingen per dag en schulden. Zelfde werking als de huidige app.
-export const QUAESTOR = { bk: 1, att: 1, pot: 1, bd: 1, sd: 1, bon: 1, kas: 1, kb: 1, rap: 1 }
+export const QUAESTOR = { bk: 1, att: 1, pot: 1, bd: 1, sd: 1, bon: 1, kas: 1, kb: 1, rap: 1, wijz: 1 }
 
 export { euro }
 const BETAAL = ['cash', 'payconiq', 'overschrijving']
@@ -168,7 +169,7 @@ function PerDag() {
   const knop = (t) => {
     if (!mag || t.weg || t.storno || t.uitgave) return null
     if (t.methode === 'schuld' && t.betaald > 0) return <span className="text-mini text-muted">deels betaald</span>
-    return <Knop soort="link" onClick={() => annuleer(t)} aria-label={`Annuleer ${t.naam || 'boeking'} ${euro(t.v)}`}>Annuleren</Knop>
+    return <span className="flex gap-1">{store.boekhouding.rol === 'Quaestor' || store.modus !== 'echt' ? <Knop soort="link" href={`#/functie/quaestor/boeking/${t.id}`} aria-label={`Pas ${t.naam || 'boeking'} ${euro(t.v)} aan`}>Aanpassen</Knop> : null}<Knop soort="link" onClick={() => annuleer(t)} aria-label={`Annuleer ${t.naam || 'boeking'} ${euro(t.v)}`}>Annuleren</Knop></span>
   }
 
   return (<>
@@ -233,6 +234,7 @@ export default function Quaestor({ deel, naam, terug }) {
       {deel === 'kas' && <Kassa />}
       {deel === 'kb' && <KasBank />}
       {deel === 'rap' && <Verslag />}
+      {deel === 'wijz' && <Wijzigingen />}
     </div>
   )
 }

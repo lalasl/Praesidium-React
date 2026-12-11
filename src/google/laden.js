@@ -38,7 +38,7 @@ export async function laadKopie(kopie, email) {
   vergeetToegang()
   sta([kopie.gid, kopie.pgid, kopie.map, ...(kopie.mappen || [])])
   const inst = await BK.leesInstellingenBoek(kopie.gid)
-  const boek = await leesTabs(kopie.gid, ['Gebruikers', 'Leden', 'Prijzen', inst.catTab, 'Boekingen', BK.TAB_A, BK.TAB_PT, BK.TAB_BN, BK.TAB_KT])
+  const boek = await leesTabs(kopie.gid, ['Gebruikers', 'Leden', 'Prijzen', inst.catTab, 'Boekingen', BK.TAB_A, BK.TAB_PT, BK.TAB_BN, BK.TAB_KT, BK.TAB_W])
   const G = K.gebruikers(boek['Gebruikers'])
   const mij = G.find((u) => u.email === email && !/verwijderd/i.test(u.status))
   if (!mij) {
@@ -105,6 +105,7 @@ function boekhouding(boek, inst, mij, functies) {
     aanw: BK.leesAanwezigheid(boek[BK.TAB_A]),
     potten: BK.leesPotten(boek[BK.TAB_PT]),
     tellingen: BK.leesTellingen(boek[BK.TAB_KT]),
+    wijzigingen: BK.leesWijzigingen(boek[BK.TAB_W]),
     bonnetjes: BK.leesBonnetjes(boek[BK.TAB_BN], BK.leesCategorieen(boek[inst.catTab])),
     werkjaar: inst.werkjaar,
     catTab: inst.catTab,
