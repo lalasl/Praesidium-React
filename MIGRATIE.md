@@ -60,7 +60,7 @@ Het grootste en meest gevoelige deel; het wordt in blokken overgezet. Tests: t7.
 | Verslag | volgt |
 | Bonnetjes en facturen | klaar: bonnetje indienen met foto (iedereen, ook onder Voor iedereen), tekstherkenning van winkel, datum en totaal met voorstellen (zelfde lezer als de huidige app), wie betaalde (ik, iemand anders, de club, nog niet betaald), categorie, foto in Bonnetjes-foto; quaestor: te verwerken, te betalen, terug te betalen, verwerkt, foto bekijken, inboeken als uitgave (clubgeld of voorschot), afwijzen met „Ongedaan maken”; Wacht op jou. Volgt: factuur als PDF, foto naar Google Drive, voorraad op het bonnetje, aanpassen, terugbetalen van voorschotten met verrekenen |
 | Wijzigingen | volgt |
-| Kassa tellen, evenementkassa | volgt |
+| Kassa tellen en evenementkassa | deels: kassa tellen per briefje en munt (vertrekt van de vorige telling, +/− per soort, verschil), vergelijking met wat er hoort te zijn (saldo van het kasboek + cash in de app sinds de laatste regel), telling opslaan in Kassatellingen, opnieuw tellen met „Ongedaan maken”, vorige tellingen met verschil. Volgt: evenementkassa |
 | Kas- en bankboek | volgt |
 | Voorraad, verbruik tellen, artikels | volgt |
 | Draaiboek, winkellijst | volgt |

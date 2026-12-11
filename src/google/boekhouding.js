@@ -519,3 +519,80 @@ export async function leesBonFoto(gid, bonId) {
   const r = (await leesBereik(gid, TAB_BF, `A${i + 1}:AZ${i + 1}`))[0] || []
   return r.slice(1).join('')
 }
+
+// ---------- kassa tellen ----------
+export const TAB_KT = 'Kassatellingen'
+// Briefjes en munten in eurocent, zoals de huidige app (één kolom per soort, I tot W).
+export const KDEN = [50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1]
+export const kLabel = (c) => (c >= 100 ? '€' + c / 100 : c + 'c')
+export const KOP_KT = ['ID', 'Datum', 'Tijdstip', 'Door', 'Geteld', 'Verwacht (kasboek + app)', 'Verschil', 'Testmodus', ...KDEN.map(kLabel)]
+export const kTotaal = (c) => KDEN.reduce((a, d) => a + d * (+(c || {})[d] || 0), 0)
+export const nieuwKtId = nieuwId
+
+export function leesTellingen(w) {
+  const rows = (w || []).slice(1)
+  return rows.map((r) => {
+    const id = tekst(r[0])
+    if (!id || waar(r[7])) return null
+    const c = {}
+    KDEN.forEach((d, i) => { const v = +r[8 + i]; if (v > 0) c[d] = v })
+    const d = datum(r[1]) || ''
+    return { id, datum: d, ts: Date.parse(tekst(r[2])) || Date.parse(d + 'T12:00:00') || 0, door: tekst(r[3]), tot: Math.round((+r[4] || 0) * 100), exp: r[5] === '' || r[5] == null ? null : Math.round(+r[5] * 100), c }
+  }).filter(Boolean).sort((a, b) => b.ts - a.ts)
+}
+export const tellingRij = (k) => ["'" + k.id, k.datum, "'" + new Date(k.ts).toISOString(), cel(k.door || ''), k.tot / 100, k.exp == null ? '' : k.exp / 100, k.exp == null ? '' : (k.tot - k.exp) / 100, '', ...KDEN.map((d) => +(k.c || {})[d] || '')]
+
+export async function schrijfTelling(kopie, k) {
+  const id = await controleer(kopie)
+  await zorgTab(id, TAB_KT, KOP_KT)
+  await zetOnderaan(id, TAB_KT, [tellingRij(k)], 'USER_ENTERED')
+}
+
+// ---------- kas- en bankboek lezen (enkel lezen) ----------
+// Zoals de huidige app: een tabblad is een kas- of bankboek als het een kolom Datum heeft met IN en UIT
+// (of Bedrag en Categorie). Tabbladen van de app zelf worden overgeslagen.
+const BKRX = { date: /^(datum|date|dag)$/, desc: /omschrijving|beschrijving|mededeling|description|detail/, h: /^(hoofdcategorie|hoofd|categorie|category|rubriek|post)$/, s: /^(subcategorie|sub|subcategory|activiteit)$/, inn: /^(in|inkomsten|ontvangen|ontvangst|ontvangsten|credit|bedrag in|in \(€\)|in €)$/, out: /^(uit|uitgaven|uitgegeven|betaald|debet|debit|bedrag uit|uit \(€\)|uit €)$/, amt: /^(bedrag|amount|bedrag \(€\)|bedrag €)$/, saldo: /^saldo$/, nk: /^(nagekeken|gecontroleerd|gecheckt|check|ok)$/ }
+const APP_TABS = ['Boekingen', 'Leden', 'Prijzen', 'Gebruikers', 'Overzicht', TAB_BN, TAB_BF, TAB_A, TAB_PT, TAB_KT, 'Evenementkassa', 'Artikels', 'Voorraad', 'Winkellijsten', 'Wijzigingen', 'Schulden (overzicht)', 'Aanwezigheidslijsten']
+export function boekKop(rows) {
+  for (let r = 0; r < rows.length; r++) {
+    const c = (rows[r] || []).map((x) => String(x ?? '').trim().toLowerCase())
+    const o = { row: r }
+    for (const k in BKRX) o[k] = c.findIndex((x) => BKRX[k].test(x))
+    if (o.date >= 0 && ((o.inn >= 0 && o.out >= 0) || (o.amt >= 0 && o.h >= 0))) return o
+  }
+  return null
+}
+const bkN = (v) => { if (typeof v === 'number') return v; let t = String(v ?? '').replace(/[^\d,.-]/g, ''); if (!t) return 0; if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); const n = parseFloat(t); return isFinite(n) ? n : 0 }
+export function boekRijen(b, vals) {
+  const g = (r, k) => (b[k] >= 0 ? r[b[k]] : '')
+  const R = []
+  let open = null
+  vals.forEach((r, vi) => {
+    let inn = b.inn >= 0 ? bkN(g(r, 'inn')) : 0, out = b.out >= 0 ? bkN(g(r, 'out')) : 0
+    if (b.inn < 0 && b.amt >= 0) { const a = bkN(g(r, 'amt')); inn = a > 0 ? a : 0; out = a < 0 ? -a : 0 }
+    const sal = b.saldo >= 0 && String(g(r, 'saldo')).trim() !== '' ? bkN(g(r, 'saldo')) : null
+    if (open == null && sal != null) open = rond(sal - inn + out)
+    const d = datum(g(r, 'date')) || ''
+    if (!d || (!inn && !out)) return
+    R.push({ rw: (b.row || 0) + 2 + vi, datum: d, oms: String(g(r, 'desc') || ''), h: tekst(g(r, 'h')), s: tekst(g(r, 's')), inn, out })
+  })
+  return { t: b.t, rows: R, open: open || 0, hasSaldo: open != null }
+}
+export async function leesKasEnBank(gid, catTab) {
+  const titels = (await tabbladen(gid)).filter((t) => !APP_TABS.includes(t) && t !== catTab).slice(0, 30)
+  if (!titels.length) return []
+  const koppen = await Promise.all(titels.map((t) => leesBereik(gid, t, 'A1:Z15')))
+  const gevonden = titels.map((t, i) => { const o = boekKop(koppen[i]); return o ? { t, ...o } : null }).filter(Boolean)
+  const data = await Promise.all(gevonden.map((x) => leesBereik(gid, x.t, `A${x.row + 2}:Z`)))
+  return gevonden.map((x, i) => boekRijen(x, data[i]))
+}
+// Wat er volgens de boeken in de kassa hoort: saldo van het kasboek + cash die na de laatste regel van het kasboek in de app geboekt werd (in eurocent).
+export function verwachtInKas(boeken, B) {
+  const K = (boeken || []).find((b) => /kas/i.test(b.t))
+  if (!K) return null
+  const laatste = K.rows.reduce((m, r) => (r.datum > m ? r.datum : m), '')
+  const kas = Math.round((K.open + K.rows.reduce((a, r) => a + r.inn - r.out, 0)) * 100)
+  const T = B.filter((t) => t.methode === 'cash' && !t.weg && !t.storno && (t.datum || '') > laatste)
+  const app = Math.round(T.reduce((a, t) => a + t.v, 0) * 100)
+  return { kas, app, n: T.length, laatste, tot: kas + app }
+}

@@ -148,5 +148,14 @@ export function boekActies({ data, setData, bewaar, laatste, boek }) {
   const bonAfwijzen = (id) => { const oud = bon(id)?.status; pasBonAan(id, { status: 'Afgewezen' }, 'Afwijzen'); return oud }
   const bonStatus = (id, status) => pasBonAan(id, { status }, 'Ongedaan maken')
 
-  return { bonIndienen, bonInboeken, bonAfwijzen, bonStatus, nieuweLijst, pasLijstAan, zetOpLijst, pasLidAan, herinner, zetGecontroleerd, nieuwePot, pasPotAan, zetPotDeel, potBoek }
+  // ---------- kassa tellen ----------
+  const zetKt = (fn) => setData((d) => ({ ...d, boekhouding: { ...d.boekhouding, tellingen: fn(d.boekhouding.tellingen || []) } }))
+  const bewaarTelling = (c, exp) => {
+    const k = { id: BK.nieuwKtId(), ts: Date.now(), datum: BK.vandaag(), door: ik, tot: BK.kTotaal(c), exp: exp == null ? null : exp, c: { ...c } }
+    zetKt((L) => [k, ...L])
+    if (echt) bewaar(() => BK.schrijfTelling(kopie, k), () => zetKt((L) => L.filter((x) => x.id !== k.id)), 'De telling')
+    return k
+  }
+
+  return { bewaarTelling, bonIndienen, bonInboeken, bonAfwijzen, bonStatus, nieuweLijst, pasLijstAan, zetOpLijst, pasLidAan, herinner, zetGecontroleerd, nieuwePot, pasPotAan, zetPotDeel, potBoek }
 }

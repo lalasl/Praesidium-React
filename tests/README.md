@@ -20,3 +20,5 @@ Alle tests gebruiken verzonnen namen en een nagebootste Google (niets gaat naar 
 | t7b.mjs | quaestor: geen testkopie, dan geen schrijven (start met `VREEMD=1`) |
 | kopie2.mjs | testkopie maken in dezelfde mappenstructuur, origineel blijft ongewijzigd |
 | q1.mjs | quaestor in de voorbeeldversie |
+| t11.mjs | quaestor: bonnetjes indienen, inboeken, afwijzen, voor iedereen |
+| t12.mjs | quaestor: kassa tellen en vergelijken met het kasboek |
