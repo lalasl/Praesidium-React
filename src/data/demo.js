@@ -67,11 +67,13 @@ export const boekhouding = {
   rol: 'Quaestor',
   afgesloten: false,
   werkjaar: '',
+  lim: {},
+  rmd: {},
   statussen: ['Actief lid', 'Schacht', 'Oud-lid'],
   leden: [
     { id: 'm1', naam: 'Bram', status: 'Schacht', tel: '' },
     { id: 'm2', naam: 'Fien', status: 'Schacht', tel: '' },
-    { id: 'm3', naam: 'Jonas', status: 'Actief lid', tel: '' },
+    { id: 'm3', naam: 'Jonas', status: 'Actief lid', tel: '0470 12 34 56', rem: null, rn: 'Jonas Verlinden' },
     { id: 'm4', naam: 'Lotte', status: 'Oud-lid', tel: '' },
   ],
   prijzen: [

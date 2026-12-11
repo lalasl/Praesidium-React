@@ -42,5 +42,25 @@ export function boekActies({ data, setData, bewaar, laatste }) {
     schrijfA([BK.persoonRij(a, p)], () => zetP(oud), weg ? 'Van de lijst halen' : 'Op de lijst zetten')
   }
 
-  return { nieuweLijst, pasLijstAan, zetOpLijst }
+  // ---------- leden ----------
+  const zetB = (fn) => setData((d) => ({ ...d, boekhouding: fn(d.boekhouding) }))
+  const zetLid = (id, fn) => zetB((b) => ({ ...b, leden: b.leden.map((l) => (l.id === id ? fn(l) : l)) }))
+  // wijz: { status?, tel?, rem?, rn? }
+  const pasLidAan = (id, wijz, wat = 'De aanpassing') => {
+    const oud = laatste.current.boekhouding.leden.find((l) => l.id === id)
+    if (!oud) return
+    zetLid(id, (l) => ({ ...l, ...wijz }))
+    if (echt) bewaar(() => BK.pasLidAan(kopie, oud, wijz), () => zetLid(id, () => oud), wat)
+  }
+  const herinner = (id, e, samen) => {
+    const l = laatste.current.boekhouding.leden.find((x) => x.id === id)
+    if (l) pasLidAan(id, { rem: BK.herinneringErbij(l.rem, e, samen) }, 'De herinnering')
+  }
+  const zetGecontroleerd = (bid, aan) => {
+    const zet = (v) => zetB((b) => ({ ...b, boekingen: b.boekingen.map((t) => (t.id === bid ? { ...t, chk: v } : t)) }))
+    zet(aan)
+    if (echt) bewaar(() => BK.zetGecontroleerd(kopie, bid, aan), () => zet(!aan), 'Gecontroleerd')
+  }
+
+  return { nieuweLijst, pasLijstAan, zetOpLijst, pasLidAan, herinner, zetGecontroleerd }
 }

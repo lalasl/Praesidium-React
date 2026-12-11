@@ -1,4 +1,4 @@
-import { vraagDrive, zetOnderaan, leesMetadata, tabbladen, maakTab } from './api.js'
+import { vraagDrive, zetOnderaan, leesMetadata, tabbladen, maakTab, leesBlad, schrijfCellen, kolom } from './api.js'
 import { datum } from './kaart.js'
 
 // De boekhouding van de quaestor, in hetzelfde formaat als de huidige app.
@@ -48,17 +48,23 @@ export async function leesInstellingenBoek(gid) {
     werkjaar: tekst(m['Werkjaar start']),
     verwijderd: Array.isArray(m['Verwijderd']) ? m['Verwijderd'].map(String) : [],
     afgesloten: +m['Afgesloten'] || 0,
+    // Schuldlimiet per status (0 = moet afbetalen) en de teksten voor herinneringen, zoals de huidige app ze bewaart.
+    lim: m['Schuldlimieten'] && typeof m['Schuldlimieten'] === 'object' ? m['Schuldlimieten'] : {},
+    rmd: m['Herinnering'] && typeof m['Herinnering'] === 'object' ? m['Herinnering'] : {},
   }
 }
 
 export function leesLeden(w, statussen) {
   const k = kolommen(w[0])
-  const iN = k('Naam', 0), iS = k('Status', 1), iT = k('Telefoon', 2), iId = k('ID (niet aanpassen)', 4), iTest = k('Testmodus', 5)
+  const iN = k('Naam', 0), iS = k('Status', 1), iT = k('Telefoon', 2), iH = k('Herinnerd', 3), iId = k('ID (niet aanpassen)', 4), iTest = k('Testmodus', 5), iRn = k('Echte naam', 7)
+  // Het rekeningnummer (kolom G) wordt bewust niet ingelezen.
   return (w || []).slice(1).filter((r) => tekst(r[iN]) && !waar(r[iTest])).map((r) => ({
     id: tekst(r[iId]) || 'rij-' + sleutel(r[iN]),
     naam: tekst(r[iN]),
     status: tekst(r[iS]) || statussen[0] || '',
     tel: tekst(r[iT]),
+    rem: leesHerinnerd(r[iH]),
+    rn: tekst(r[iRn]).replace(/\s+/g, ' ').slice(0, 80),
   })).sort((a, b) => a.naam.localeCompare(b.naam, 'nl'))
 }
 
@@ -256,4 +262,100 @@ export async function schrijfAanwezigheid(kopie, rijen) {
   const id = await controleer(kopie)
   await zorgTab(id, TAB_A, KOP_A)
   await zetOnderaan(id, TAB_A, rijen, 'USER_ENTERED')
+}
+
+// ---------- leden: schuldlimiet, herinneringen en gegevens ----------
+
+// Limiet voor een status, zoals de huidige app: ingesteld per status, anders 0 (moet afbetalen) voor oud-leden.
+export function limietVoor(lim, st) {
+  const k = Object.keys(lim || {}).find((x) => sleutel(x) === sleutel(st))
+  if (k != null && lim[k] !== '' && lim[k] != null) return +lim[k]
+  return /oud/i.test(st || '') ? 0 : null
+}
+export function waarschuwing(lim, st, tot) {
+  const l = limietVoor(lim, st)
+  return l === 0 && tot > 0 ? 'Moet afbetalen' : l > 0 && tot > l ? 'Boven limiet ' + new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR' }).format(l) : ''
+}
+
+// Kolom Herinnerd, zelfde tekst als de huidige app: "11/12/2026 (3x, € 12,00, reactie), eerder: 01/12/2026 (gebeld, opgenomen)".
+export function leesHerinnerd(v) {
+  const S0 = String(v ?? ''), rx = /(\d{1,2})\/(\d{1,2})\/(\d{4})\s*(?:\(([^)]*)\))?/g, h = []
+  let m, n = 0
+  while ((m = rx.exec(S0))) {
+    const d = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`, p = m[4] || '', x = p.match(/(\d+)\s*x/i), am = p.match(/€\s*([\d.]*\d(?:,\d{1,2})?)/)
+    if (x && !n) n = +x[1]
+    const e = { d, a: am ? +am[1].replace(/\./g, '').replace(',', '.') : null }
+    if (/gebeld/i.test(p)) e.t = 'c'
+    if (/geen reactie|niet opgenomen/i.test(p)) e.r = 0
+    else if (/reactie|opgenomen/i.test(p)) e.r = 1
+    h.push(e)
+  }
+  if (!h.length) return null
+  h.reverse()
+  h.sort((a, b) => a.d.localeCompare(b.d))
+  return { d: h[h.length - 1].d, n: Math.max(n, h.length), h }
+}
+const twee = (v) => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',')
+const remInfo = (e) => [e.t === 'c' ? 'gebeld' : '', e.a != null ? '€ ' + twee(e.a) : '', e.r == null ? '' : e.t === 'c' ? (e.r ? 'opgenomen' : 'niet opgenomen') : (e.r ? 'reactie' : 'geen reactie')].filter(Boolean)
+export function herinnerdTekst(r) {
+  if (!r || !r.d) return ''
+  const H = (r.h && r.h.length ? r.h : [{ d: r.d, a: null }]).slice().reverse().sort((a, b) => b.d.localeCompare(a.d)), f = (d) => d.split('-').reverse().join('/')
+  const L = H[0]
+  return `${f(L.d)} (${[(r.n || H.length) + 'x'].concat(remInfo(L)).join(', ')})` + (H.length > 1 ? ', eerder: ' + H.slice(1).map((e) => { const i = remInfo(e); return f(e.d) + (i.length ? ` (${i.join(', ')})` : '') }).join(', ') : '')
+}
+// Een herinnering of telefoontje erbij (samen = een tweede bericht op dezelfde dag telt niet dubbel).
+export function herinneringErbij(r, e, samen) {
+  r = r || {}
+  const H = (r.h && r.h.length ? r.h : (r.d ? [{ d: r.d, a: null }] : [])).map((x) => ({ ...x })), L = H[H.length - 1]
+  const zelfde = samen && L && L.d === e.d && (L.t || 'b') === (e.t || 'b')
+  if (zelfde) Object.assign(L, { a: e.a }); else H.push(e)
+  return { d: H.reduce((a, x) => (x.d > a ? x.d : a), ''), n: zelfde ? (r.n || H.length) : (r.n || H.length - 1) + 1, h: H.slice(-30) }
+}
+
+// Gsm-nummer voor WhatsApp of sms, zoals de huidige app.
+export function gsm(s) {
+  s = String(s || '').trim()
+  if (!s) return { waarom: 'Geen gsm-nummer bekend.' }
+  if (/geen\s*contact/i.test(s)) return { geen: 1, waarom: 'Wenst geen contact.' }
+  let d = s.replace(/\(0\)/g, '').replace(/\D/g, '')
+  if (d.length < 8) return { waarom: 'Geen geldig gsm-nummer (' + s + ').' }
+  if (d.startsWith('00')) d = d.slice(2); else if (d[0] === '0') d = '32' + d.slice(1); else if (d.length === 9 && d[0] === '4') d = '32' + d
+  if (d.startsWith('32') && d[2] !== '4') return { waarom: 'Vast nummer, geen gsm (' + s + ').' }
+  return { n: d }
+}
+
+export const RMD_T1 = ['De kas van {club} mist je nog even! Er staat nog {bedrag} open voor {lijst}.\nHoe sneller de kas vol, hoe sneller het volgende vat er staat! 🍻', 'Pluk de dag… en betaal je schuld 😉 Nog {bedrag} voor {lijst}. Je bent er in een halve minuut vanaf!', 'Je Quaestor hier met goed nieuws: je kan vandaag schuldenvrij worden! Nog {bedrag} te gaan voor {lijst}. Je bent een topper!', 'Even een seintje van de kas: er staat nog {bedrag} op jouw naam voor {lijst}. Regel je het vandaag nog? Dan drinken we er straks eentje op! 🍻']
+export const RMD_T2 = ['Vorige keer stuurde ik je al een berichtje, maar de {bedrag} voor {lijst} staat nog open. Zou je het vandaag even regelen? Dan kan ik je uit mijn lijstje schrappen 😄', 'Ik weet het, betalen is minder leuk dan cantussen 😉 Maar de {bedrag} voor {lijst} staat nog altijd open. Doe je het vandaag nog even?', 'Nog eens je Quaestor! De {bedrag} voor {lijst} wacht nog op je. Twee minuten werk, en de kas is je eeuwig dankbaar 🙏']
+
+// Zoekt de rij van een lid (op ID in kolom E, anders op naam) en past enkel de gegeven kolommen aan.
+// wijz: { status?, tel?, rem?, rn? }
+export async function pasLidAan(kopie, lid, wijz) {
+  const id = await controleer(kopie)
+  const w = await leesBlad(id, 'Leden')
+  const k = kolommen(w[0])
+  const iN = k('Naam', 0), iId = k('ID (niet aanpassen)', 4)
+  let i = w.findIndex((r, j) => j > 0 && tekst(r[iId]) && tekst(r[iId]) === lid.id)
+  if (i < 0) i = w.findIndex((r, j) => j > 0 && sleutel(r[iN]) === sleutel(lid.naam))
+  if (i < 0) throw new Error('Dit lid staat niet meer in de testkopie. Tik op "Opnieuw inlezen" bij Meer.')
+  const cel2 = (naam, std, waarde) => ({ tab: 'Leden', cel: kolom(k(naam, std)) + (i + 1), waarde })
+  const C = []
+  if ('status' in wijz) C.push(cel2('Status', 1, cel(wijz.status)))
+  if ('tel' in wijz) C.push(cel2('Telefoon', 2, cel(wijz.tel)))
+  if ('rem' in wijz) C.push(cel2('Herinnerd', 3, herinnerdTekst(wijz.rem)))
+  if ('rn' in wijz) C.push(cel2('Echte naam', 7, cel(wijz.rn)))
+  if (C.length) await schrijfCellen(id, C, 'RAW')
+}
+
+// Vinkt "Gecontroleerd" aan of uit bij een boeking (zoals de quaestor in de huidige app doet).
+export async function zetGecontroleerd(kopie, boekingId, aan) {
+  const id = await controleer(kopie)
+  const w = await leesBlad(id, 'Boekingen')
+  const k = kolommen(w[0])
+  const i = w.findIndex((r, j) => j > 0 && tekst(r[k('ID', 0)]) === boekingId)
+  if (i < 0) throw new Error('Deze boeking staat niet meer in de testkopie.')
+  let c = k('Gecontroleerd', -1)
+  const C = []
+  if (c < 0) { c = Math.max(14, (w[0] || []).length); C.push({ tab: 'Boekingen', cel: kolom(c) + '1', waarde: 'Gecontroleerd' }) }
+  C.push({ tab: 'Boekingen', cel: kolom(c) + (i + 1), waarde: aan ? 'Ja' : '' })
+  await schrijfCellen(id, C, 'RAW')
 }

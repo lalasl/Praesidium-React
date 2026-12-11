@@ -77,7 +77,7 @@ console.log('leden:', JSON.stringify(sheets[BK].Leden.slice(-1)), 'boeking:', JS
 // schulden van Fien afbetalen: 7 euro, oudste eerst
 await p.goto(U+'#/functie/quaestor/sd'); await p.waitForTimeout(600)
 console.log('schulden:', (await p.locator('main').innerText()).replace(/\n+/g,' | '))
-await p.getByRole('link',{name:/Fien/}).click(); await p.waitForTimeout(400)
+await p.getByRole('link',{name:/Fien/}).click(); await p.waitForTimeout(400); await p.getByRole('button',{name:'Betaling ontvangen'}).click()
 await p.getByLabel('Bedrag in euro').fill('30'); await p.getByRole('button',{name:'Betaling opslaan'}).click(); await p.waitForTimeout(300)
 console.log('te veel:', await p.getByText('meer dan wat openstaat').count())
 await p.getByLabel('Bedrag in euro').fill('7'); await p.getByRole('button',{name:'Overschrijving'}).click(); await p.getByRole('button',{name:'Betaling opslaan'}).click(); await p.waitForTimeout(1200)

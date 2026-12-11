@@ -15,7 +15,7 @@ import LijstPagina from './pages/LijstPagina.jsx'
 import RijPagina from './pages/RijPagina.jsx'
 import Meer from './pages/Meer.jsx'
 import Instellingen from './pages/Instellingen.jsx'
-import { SchuldVanLid } from './pages/Quaestor.jsx'
+import { LidPagina } from './pages/Leden.jsx'
 import { AanwezigheidsLijst } from './pages/Aanwezigheid.jsx'
 
 function Deurlijst() {
@@ -26,7 +26,7 @@ function Deurlijst() {
 
 function Schuld() {
   const { naam } = useParams()
-  return <SchuldVanLid naam={decodeURIComponent(naam)} />
+  return <LidPagina naam={decodeURIComponent(naam)} />
 }
 
 export default function App() {

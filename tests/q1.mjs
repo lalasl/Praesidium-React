@@ -26,7 +26,7 @@ console.log('bedrag nieuw lid:', await p.getByLabel('Bedrag in euro').inputValue
 await p.getByRole('button',{name:'Boeken',exact:true}).click(); await p.waitForTimeout(300)
 await p.goto(U+'#/functie/quaestor/sd'); await p.waitForTimeout(500)
 await p.screenshot({path:'/tmp/q4.png', fullPage:true})
-await p.getByRole('link',{name:/Jonas/}).click(); await p.waitForTimeout(400)
+await p.getByRole('link',{name:/Jonas/}).click(); await p.waitForTimeout(400); await p.getByRole('button',{name:'Betaling ontvangen'}).click()
 await p.getByLabel('Bedrag in euro').fill('2,50'); await p.getByRole('button',{name:'Betaling opslaan'}).click(); await p.waitForTimeout(300)
 console.log('na betaling:', await p.getByText('Nog te betalen').textContent())
 await p.screenshot({path:'/tmp/q5.png', fullPage:true})

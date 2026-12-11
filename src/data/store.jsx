@@ -307,14 +307,15 @@ export function StoreProvider({ children }) {
   }
 
   // Een betaling van iemand met schulden: verdeeld over de oudste schulden eerst (zoals de huidige app).
-  const betaalSchuld = (naam, bedrag, methode, datum) => {
+  // alleen: het ID van één schuld (de knop "Betaald" bij die schuld).
+  const betaalSchuld = (naam, bedrag, methode, datum, alleen) => {
     const b = data.boekhouding
     if (!b) return []
     const o = BK.schuldenPerLid(b.boekingen).find((x) => BK.sleutel(x.naam) === BK.sleutel(naam))
     if (!o) return []
-    let a = BK.rond(Math.min(bedrag, o.totaal))
+    let a = BK.rond(Math.min(bedrag, alleen ? BK.rest(o.schulden.find((d) => d.id === alleen) || { v: 0 }) : o.totaal))
     const T = []
-    o.schulden.forEach((d) => {
+    o.schulden.filter((d) => !alleen || d.id === alleen).forEach((d) => {
       if (a <= 0.005) return
       const p = BK.rond(Math.min(a, BK.rest(d)))
       const oud = (b.werkjaar && d.datum && d.datum < b.werkjaar) || d.h === BK.OUDE_H

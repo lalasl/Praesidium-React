@@ -15,6 +15,7 @@ Alle tests gebruiken verzonnen namen en een nagebootste Google (niets gaat naar 
 | t6.mjs | lijsten per functie, aanwezigheid schachten |
 | t7.mjs | quaestor: boeken, storno, nieuw lid, schulden afbetalen |
 | t8.mjs | quaestor: aanwezigheidslijsten, per dag (gebruikt nep.mjs) |
+| t9.mjs | quaestor: schuldenlijst, lidpagina, herinneringen, gecontroleerd, gegevens |
 | t7b.mjs | quaestor: geen testkopie, dan geen schrijven (start met `VREEMD=1`) |
 | kopie2.mjs | testkopie maken in dezelfde mappenstructuur, origineel blijft ongewijzigd |
 | q1.mjs | quaestor in de voorbeeldversie |

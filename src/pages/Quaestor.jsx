@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ListItem } from '@astryxdesign/core/List'
 import { TextInput } from '@astryxdesign/core/TextInput'
@@ -11,6 +11,7 @@ import { Icoon } from '../components/Icoon.jsx'
 import { kort, relatief } from '../data/datum.js'
 import { euro, leesBedrag, mooi, useNet, Melding, Keuzeknoppen, Cijfers, Cijfer } from '../components/kas.jsx'
 import { Lijsten, LijstenVandaag } from './Aanwezigheid.jsx'
+import { Schulden } from './Leden.jsx'
 
 // De boekhouding van de quaestor: boeken, boekingen per dag en schulden. Zelfde werking als de huidige app.
 export const QUAESTOR = { bk: 1, att: 1, bd: 1, sd: 1 }
@@ -204,78 +205,6 @@ function PerDag() {
       {todo.length > 40 && <p className="m-0 text-klein text-muted">… en {todo.length - 40} anderen</p>}
     </>) : <p className="m-0 text-basis text-muted">Iedereen uit de ledenlijst is geboekt.</p>}
   </>)
-}
-
-// ---------- schulden ----------
-function Schulden() {
-  const store = useStore()
-  const b = store.boekhouding
-  const S = useMemo(() => BK.schuldenPerLid(b.boekingen), [b.boekingen])
-  const tot = BK.rond(S.reduce((a, o) => a + o.totaal, 0))
-  if (!S.length) return <p className="m-0 text-basis text-muted">Niemand heeft nog een openstaande schuld.</p>
-  return (<>
-    <KopTussen rechts={<span className="tabular-nums text-klein text-muted">{euro(tot)}</span>}>{S.length === 1 ? '1 persoon met schulden' : `${S.length} personen met schulden`}</KopTussen>
-    <Lijst>{S.map((o) => (
-      <ListItem key={o.naam} href={`#/functie/quaestor/sd/${encodeURIComponent(o.naam)}`} label={o.naam}
-        description={o.schulden.length === 1 ? '1 schuld' : `${o.schulden.length} schulden`}
-        endContent={<span className="flex items-center gap-2"><span className="tabular-nums text-basis">{euro(o.totaal)}</span><Icoon naam="chevron-right" size={16} className="text-zwak" /></span>} />
-    ))}</Lijst>
-  </>)
-}
-
-export function SchuldVanLid({ naam }) {
-  const store = useStore()
-  const b = store.boekhouding
-  const mag = magBoeken(store)
-  const o = BK.schuldenPerLid(b.boekingen).find((x) => BK.sleutel(x.naam) === BK.sleutel(naam))
-  const [bedrag, setBedrag] = useState(o ? mooi(o.totaal) : '')
-  const [methode, setMethode] = useState('cash')
-  const [dag, setDag] = useState(BK.vandaag())
-  const [fout, setFout] = useState('')
-  const [net, setNet] = useNet()
-  const betaald = b.boekingen.filter((t) => t.ref && !t.storno && BK.sleutel(t.naam) === BK.sleutel(naam) && b.boekingen.some((d) => d.id === t.ref && d.methode === 'schuld')).sort((x, y) => y.ts - x.ts)
-
-  const betaal = () => {
-    const v = leesBedrag(bedrag)
-    if (!(v > 0)) return setFout('Vul een bedrag in')
-    if (v > o.totaal + 0.005) return setFout(`Dat is meer dan wat openstaat (${euro(o.totaal)})`)
-    setFout('')
-    const ids = store.betaalSchuld(naam, v, methode, dag || BK.vandaag())
-    const rest = BK.rond(o.totaal - v)
-    setBedrag(rest > 0 ? mooi(rest) : '')
-    setNet({ tekst: `Betaling van ${euro(v)} opgeslagen.`, terug: () => store.annuleer(ids) })
-  }
-
-  return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <Terug naar="/functie/quaestor/sd">Schulden</Terug>
-        <Titel sub={o ? `Nog te betalen: ${euro(o.totaal)}` : 'Geen openstaande schulden meer'}>{naam}</Titel>
-      </div>
-      <Melding net={net} terug={setNet} />
-      {o && (<>
-        <Lijst>{o.schulden.map((t) => (
-          <ListItem key={t.id} label={[catTekst(t), t.oms].filter(Boolean).join(', ') || 'Schuld'} description={`${kort(t.datum)}${t.betaald ? `, al ${euro(t.betaald)} betaald` : ''}`}
-            endContent={<span className="tabular-nums text-basis">{euro(BK.rest(t))}</span>} />
-        ))}</Lijst>
-        {mag && (
-          <Kaart className="flex flex-col gap-4 p-4">
-            <KopTussen>Betaling ontvangen</KopTussen>
-            <p className="m-0 text-klein text-tekst2">Het bedrag gaat eerst naar de oudste schulden.</p>
-            <TextInput label="Bedrag in euro" inputMode="decimal" value={bedrag} width="100%" onChange={(x) => setBedrag(x.replace(/[^\d.,]/g, '').slice(0, 9))}
-              status={fout ? { type: 'error', message: fout } : undefined} statusVariant="detached" />
-            <Betaalwijze value={methode} zet={setMethode} keuzes={BETAAL} />
-            <DateInput label="Datum" width="100%" value={dag} onChange={(x) => setDag(x || BK.vandaag())} />
-            <div className="self-start"><Knop onClick={betaal}>Betaling opslaan</Knop></div>
-          </Kaart>
-        )}
-      </>)}
-      {betaald.length > 0 && (<>
-        <KopTussen>Betalingen</KopTussen>
-        <Lijst>{betaald.map((t) => <BoekingRij key={t.id} t={t} />)}</Lijst>
-      </>)}
-    </div>
-  )
 }
 
 export default function Quaestor({ deel, naam, terug }) {

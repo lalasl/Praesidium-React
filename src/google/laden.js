@@ -107,6 +107,8 @@ function boekhouding(boek, inst, mij, functies) {
     // Boeken mag de quaestor en zijn helpers, zoals in de huidige app. Een afgesloten werkjaar is enkel lezen.
     rol: quaestor ? 'Quaestor' : helper ? 'Helper' : '',
     afgesloten: !!inst.afgesloten,
+    lim: inst.lim,
+    rmd: inst.rmd,
   }
 }
 
